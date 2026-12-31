@@ -22,4 +22,4 @@ python3 -m http.server
 ## 素材
 
 - 畫面：`art/`，以 OpenAI 圖像模型生成後裁切調整。
-- 配樂與音效：`snd/`，由 `tools/make_audio.py` 合成（需要 `numpy` 與 `lameenc`）。
+- 配樂（湖畔、插秧、夕照、夏祭四首，隨機播放）與音效：`snd/`，由 `tools/make_audio.py` 合成（需要 `numpy` 與 `lameenc`）。

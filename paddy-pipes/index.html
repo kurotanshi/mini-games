@@ -146,15 +146,32 @@ let g=null,ghost=-1,digging=false,tick=0,cursor=-1,endT=0;
 
 /* 聲音：第一次觸碰後才能播放。音樂與音效分開開關，水聲跟著灌溉比例變大 */
 const Snd=(()=>{
- let ac,mus,amb,mg,sg;const buf={},SFX=['place','drip','dig','tap','tick','no','win','lose'],LOOP=101.05263;
+ let ac,amb,mg,sg;const buf={},SFX=['place','drip','dig','tap','tick','no','win','lose'];
+ // 曲目：檔名、曲名、循環長度（秒）。加新曲只要在這裡多一行
+ const SONGS=[['music','湖畔',101.05263],['music2','插秧',73.84615],['music3','夕照',116.36363],['music4','夏祭',66.20689]];
+ let cur=null,next=null,loading=null;
  // 檔案一開頁就先下載，第一次觸碰時只剩解碼；失敗的話下次觸碰再試
  const raw={},load=n=>raw[n]||=fetch(`snd/${n}.mp3`).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).catch(e=>{delete raw[n];throw e});
  const get=async n=>{const d=await load(n);delete raw[n];buf[n]=await new Promise((a,b)=>ac.decodeAudioData(d,a,b))};
- [...SFX,'music'].forEach(n=>load(n).catch(()=>{}));
+ // 隨機挑一首，不會連續重複；一次只保留正在播和下一首，省記憶體與流量
+ const pick=not=>{const a=SONGS.filter(x=>x!==not);return a[Math.random()*a.length|0]};
+ let want=pick();[...SFX,want[0]].forEach(n=>load(n).catch(()=>{}));
  // iPhone 靜音模式預設會連 Web Audio 一起關掉。開著音樂時改成媒體播放，就跟影片一樣聽得到
  const session=()=>{try{if(navigator.audioSession)navigator.audioSession.type=save.music?'playback':'ambient'}catch{}};
- let busy=false;
- async function music(){if(mus||busy)return;busy=true;try{await get('music');mus=ac.createBufferSource();mus.buffer=buf.music;mus.loop=true;mus.loopStart=.3;mus.loopEnd=.3+LOOP;mus.connect(mg);mus.start(0,.3);mix()}catch(e){console.warn('music',e)}busy=false}
+ function ready(){                                // 備好下一首
+  if(!ac||!save.music||next||loading)return loading;
+  const w=want;return loading=get(w[0]).then(()=>{next=w}).catch(e=>console.warn('music',e)).finally(()=>{loading=null})}
+ function start(){                                // 舊曲淡出、新曲淡入
+  if(!next)return;const w=next,t=ac.currentTime,s=ac.createBufferSource(),v=ac.createGain(),old=cur;next=null;
+  s.buffer=buf[w[0]];delete buf[w[0]];s.loop=true;s.loopStart=.3;s.loopEnd=.3+w[2];
+  v.gain.setValueAtTime(old?0:1,t);v.gain.linearRampToValueAtTime(1,t+1.5);s.connect(v).connect(mg);s.start(t,.3);
+  if(old){old.v.gain.cancelScheduledValues(t);old.v.gain.setValueAtTime(1,t);old.v.gain.linearRampToValueAtTime(0,t+2);old.s.stop(t+2.1)}
+  cur={s,v,w,t};want=pick(w);mix()}
+ // 每首播完一輪就換；下一首還沒載好就先繼續循環
+ function music(){if(!ac||!save.music)return;if(!cur){next?start():ready()?.then(()=>{if(!cur)start()});return}
+  const left=cur.w[2]-(ac.currentTime-cur.t);if(left<25)ready();if(left<2&&next)start()}
+ async function skip(){if(!ac||!save.music)return;await ready();start();return cur?.w[1]}
+ setInterval(()=>{if(ac?.state==='running')music()},1000);
  function unlock(){try{
   session();
   if(ac){if(ac.state!=='running'&&!document.hidden)ac.resume();music();return}
@@ -174,7 +191,7 @@ const Snd=(()=>{
  document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
  new MutationObserver(mix).observe($('veil'),{attributes:true});
  addEventListener('click',e=>{if(e.target.closest?.('.b'))play('tap',.5)});
- return{play,mix,get state(){return{ctx:ac?.state,loaded:Object.keys(buf).length,music:mg?.gain.value,water:amb?.gain.value}}}})();
+ return{play,mix,skip,get title(){return cur?.w[1]},get state(){return{ctx:ac?.state,loaded:Object.keys(buf).length,song:cur?.w[1],next:next?.[1],music:mg?.gain.value,water:amb?.gain.value}}}})();
 
 /* 圖形 */
 // 美術素材在 art/：p 是乾的水管，w 是通水的玻璃水管，數字就是方向位元
@@ -334,8 +351,8 @@ function sheet(html){$('sheet').innerHTML=html;$('veil').hidden=false;$('sheet')
 const shut=()=>{$('veil').hidden=true;last=performance.now()};
 $('sheet').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;
  if(a==='go')shut();if(a==='home')home();if(a==='again')start(g.i);if(a==='next')start(g.i+1);if(a==='how')help(true);if(a==='pause')pause();
- if(a==='snd'){save.sound=!save.sound;keep();pause();Snd.mix()}if(a==='mus'){save.music=!save.music;keep();pause();Snd.mix()}};
-function pause(){if(!g||g.over)return;pid=null;show(-1);sheet(`<h2>暫停中</h2><p>${LEVELS[g.i].n}，還剩 ${g.q.length} 片水管</p><div class="row"><button class="b main" data-a="go">繼續</button><button class="b" data-a="again">重新開始</button><button class="b" data-a="how">玩法</button><button class="b" data-a="mus">${save.music?'音樂開':'音樂關'}</button><button class="b" data-a="snd">${save.sound?'音效開':'音效關'}</button><button class="b" data-a="home">回選關</button></div>`)}
+ if(a==='snd'){save.sound=!save.sound;keep();pause();Snd.mix()}if(a==='skip')Snd.skip().then(()=>{if(g&&!g.over&&$('sheet').querySelector('[data-a=skip]'))pause()});if(a==='mus'){save.music=!save.music;keep();pause();Snd.mix()}};
+function pause(){if(!g||g.over)return;pid=null;show(-1);sheet(`<h2>暫停中</h2><p>${LEVELS[g.i].n}，還剩 ${g.q.length} 片水管</p><div class="row"><button class="b main" data-a="go">繼續</button><button class="b" data-a="again">重新開始</button><button class="b" data-a="how">玩法</button>${save.music?`<button class="b" data-a="skip">換一首${Snd.title?`：${Snd.title}`:''}</button>`:''}<button class="b" data-a="mus">${save.music?'音樂開':'音樂關'}</button><button class="b" data-a="snd">${save.sound?'音效開':'音效關'}</button><button class="b" data-a="home">回選關</button></div>`)}
 $('pause').onclick=pause;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&g&&!g.over)$('veil').hidden?pause():shut()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&g&&!g.over&&g.run&&!g.free&&$('veil').hidden)pause()});
