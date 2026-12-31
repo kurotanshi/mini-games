@@ -129,6 +129,9 @@ function deal(w,h,gate,R=Math.random){
   const [a,b,o,p]=go[R()*go.length|0],j=i+a+b*w;m[i]|=o;m[j]|=p;seen.add(j);live.push(j)}
  for(let i=0;i<m.length;i++)while(bits(m[i])<2)m[i]|=1<<(R()*4|0);
  shuffle(m,R);
+ // 提高容錯：把約 12% 的水管多開一口變成三通，再把幾片三通變四通。只增加開口，原本的 100% 解答仍然成立
+ const more=(n,share)=>{let left=Math.round(m.length*share);for(let i=0;i<m.length&&left;i++)if(bits(m[i])===n){const o=[1,2,4,8].filter(b=>!(m[i]&b));m[i]|=o[R()*o.length|0];left--}};
+ more(3,.02);more(2,.12);shuffle(m,R);
  // 控制開局：第一片一定接得上水門，而且盡量是三通或四通。只調換順序，不影響湊得出 100%
  let k=m.findIndex(v=>v&1&&bits(v)>2);if(k<0)k=m.findIndex(v=>v&1);[m[0],m[k]]=[m[k],m[0]];return m}
 // 從水門出發算出每格的水流距離，damp 是水已經流到門口的空地
