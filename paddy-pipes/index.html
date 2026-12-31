@@ -7,17 +7,17 @@
 <meta property="og:url" content="https://kuro.tw/mini-games/paddy-pipes/"><meta property="og:image" content="https://kuro.tw/mini-games/paddy-pipes/og.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="引水開田：農夫抱著水管，湖水沿著玻璃水管流進稻田">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <meta name="description" content="接好水管，讓湖水流進每一塊田。可以在手機瀏覽器玩的接水管小遊戲。">
 <link rel="preload" as="image" href="art/home.webp"><link rel="preload" as="image" href="art/plaque.webp">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
 <style>
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%;touch-action:pan-y;overscroll-behavior:none}
 body{margin:0;color-scheme:light;background:#2f8f4e;color:#17382b;font:16px/1.5 Huninn,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;touch-action:pan-y}
 :focus-visible{outline:3px solid #d7263d;outline-offset:2px}
 h1,h2,p{margin:0}
 .scene{position:absolute;inset:0 0 auto;width:100%}
@@ -38,7 +38,7 @@ h1,h2,p{margin:0}
 #opts{display:flex;gap:6px;padding-block:6px 14px}#opts button{flex:1;font-size:15px;white-space:nowrap}
 
 /* 對局 */
-#game{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:relative;background:#5b9a35 url(art/bg.webp) 50% 0/cover no-repeat}
+#game{touch-action:none;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:relative;background:#5b9a35 url(art/bg.webp) 50% 0/cover no-repeat}
 #hud{margin:8px auto 0;padding:0 2px;display:flex;gap:10px;align-items:center;width:calc(100% - 16px);max-width:600px;color:#fff;border:12px solid #0000;border-image:url(art/plaque.webp) 48 fill/15px;position:relative;z-index:1;height:66px}
 #hud .b{margin-left:-5px;font-size:15px}
 #clock{font-size:25px;line-height:1;min-width:2.5em;text-align:center;font-variant-numeric:tabular-nums}
@@ -337,7 +337,8 @@ function show(i){ghost=i;const e=$('gh');if(!e)return;if(i<0||!g||g.over)return 
  const X=i%g.w*100,Y=(i/g.w|0)*100;
  e.innerHTML=`<path fill="#fff" opacity=".22" d="M${X} 0h100v${g.h*100}h-100zM0 ${Y}h${g.w*100}v100H0z"/><g transform="translate(${i%g.w*100} ${(i/g.w|0)*100})">${!digging&&!bad?`<g class="soil" opacity=".85">${pipe(g.q[0])}</g>`:''}<rect x="3" y="3" width="94" height="94" rx="10" fill="none" stroke="${bad?'#d7263d':'#ffe14d'}" stroke-width="9"/></g>`}
 let pid=null;
-function down(e){if(!g||g.over||pid!==null||e.button)return;pid=e.pointerId;e.preventDefault();show(at(e))}
+function down(e){if(!g||g.over||pid!==null||e.button||!e.isPrimary)return;pid=e.pointerId;e.preventDefault();show(at(e))}
+addEventListener('pointerdown',e=>{if(!e.isPrimary&&pid!==null){pid=null;show(-1)}},true); // 第二指落下就取消，免得誤放
 $('board').addEventListener('pointerdown',down);$('cur').addEventListener('pointerdown',down);
 addEventListener('pointermove',e=>{if(!g||$('game').hidden||!$('veil').hidden)return;if(e.pointerId===pid||pid===null&&e.pointerType==='mouse'){const i=at(e);if(i!==ghost)show(i)}});
 addEventListener('pointerup',e=>{if(e.pointerId!==pid)return;pid=null;if(!g)return;const i=at(e);show(-1);if($('veil').hidden)act(i)});
@@ -345,6 +346,11 @@ addEventListener('pointercancel',e=>{if(e.pointerId===pid){pid=null;show(-1)}});
 $('board').addEventListener('keydown',e=>{const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
  if(m){e.preventDefault();if(cursor<0)cursor=g.gate;else{const x=cursor%g.w+m[0],y=(cursor/g.w|0)+m[1];if(x>=0&&y>=0&&x<g.w&&y<g.h)cursor=x+y*g.w}show(cursor)}
  else if((e.key==='Enter'||e.key===' ')&&cursor>=0){e.preventDefault();act(cursor);show(cursor)}});
+
+/* 關閉縮放：iPhone 的 Safari 會忽略 viewport 設定，所以連手勢一起擋 */
+for(const e of['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(e,x=>x.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
+addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
 
 /* 面板 */
 function sheet(html){$('sheet').innerHTML=html;$('veil').hidden=false;$('sheet').focus({preventScroll:true})}
