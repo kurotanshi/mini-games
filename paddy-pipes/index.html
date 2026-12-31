@@ -14,6 +14,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
 <style>
 *{box-sizing:border-box;min-width:0}
+/* 這些變數跟著主題換，見下方 THEMES */
+:root{--teal:url(art/teal.webp);--red:url(art/red.webp);--plaque:url(art/plaque.webp);--wood:url(art/wood.webp);--bg:url(art/bg.webp);--line:#c9963c;--tray:#6b3516;--bar:#a8f4ff,#22b4d8 45%,#0b7fae}
 html,body{height:100%;touch-action:pan-y;overscroll-behavior:none}
 body{margin:0;color-scheme:light;background:#2f8f4e;color:#17382b;font:16px/1.5 Huninn,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -23,8 +25,8 @@ h1,h2,p{margin:0}
 .scene{position:absolute;inset:0 0 auto;width:100%}
 
 /* 選關 */
-.b{border:14px solid #0000;border-image:url(art/teal.webp) 48 fill/15px;background:none;color:#fff;padding:0 4px;text-shadow:0 1px 2px #0009;min-height:48px;line-height:1.15}
-.b.main{border-image-source:url(art/red.webp)}.b.wood{border-image-source:url(art/plaque.webp)}
+.b{border:14px solid #0000;border-image:var(--teal) 48 fill/15px;background:none;color:#fff;padding:0 4px;text-shadow:0 1px 2px #0009;min-height:48px;line-height:1.15}
+.b.main{border-image-source:var(--red)}.b.wood{border-image-source:var(--plaque)}
 .b:active{transform:translateY(2px);filter:brightness(1.12)}
 #home{height:100%;overflow-y:auto;display:flex;flex-direction:column;align-items:center;background:#5b8f3a url(art/home.webp) 22% 0/cover no-repeat}
 #home h1{margin:14px 0 auto;width:min(78%,360px);flex:none}#home h1 img{width:100%;height:auto;display:block}
@@ -38,25 +40,25 @@ h1,h2,p{margin:0}
 #opts{display:flex;gap:6px;padding-block:6px 14px}#opts button{flex:1;font-size:15px;white-space:nowrap}
 
 /* 對局 */
-#game{touch-action:none;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:relative;background:#5b9a35 url(art/bg.webp) 50% 0/cover no-repeat}
-#hud{margin:8px auto 0;padding:0 2px;display:flex;gap:10px;align-items:center;width:calc(100% - 16px);max-width:600px;color:#fff;border:12px solid #0000;border-image:url(art/plaque.webp) 48 fill/15px;position:relative;z-index:1;height:66px}
+#game{touch-action:none;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:relative;background:var(--tray) var(--bg) 50% 0/cover no-repeat}
+#hud{margin:8px auto 0;padding:0 2px;display:flex;gap:10px;align-items:center;width:calc(100% - 16px);max-width:600px;color:#fff;border:12px solid #0000;border-image:var(--plaque) 48 fill/15px;position:relative;z-index:1;height:66px}
 #hud .b{margin-left:-5px;font-size:15px}
 #clock{font-size:25px;line-height:1;min-width:2.5em;text-align:center;font-variant-numeric:tabular-nums}
 #clock.low{color:#ff9d8a}
 .gauge{flex:1}.gauge div{font-size:14px;display:flex;justify-content:space-between;line-height:1.3}
-.gauge i{display:block;height:13px;border-radius:7px;background:#1d0d05;box-shadow:inset 0 2px 4px #000,0 0 0 1.5px #c9963c;position:relative;overflow:hidden}
-.gauge i u{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(#a8f4ff,#22b4d8 45%,#0b7fae);transition:width .4s}
+.gauge i{display:block;height:13px;border-radius:7px;background:#1d0d05;box-shadow:inset 0 2px 4px #000,0 0 0 1.5px var(--line);position:relative;overflow:hidden}
+.gauge i u{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(var(--bar));transition:width .4s}
 .gauge i s{position:absolute;left:80%;top:0;bottom:0;width:3px;background:#ffd84a}
 #board{width:100%;height:100%;display:block;touch-action:none;outline-offset:-3px;overflow:visible}
-#tray{background:url(art/wood.webp) 50% 0/max(100%,420px) auto;color:#fff;padding:18px 12px 12px;text-shadow:0 1px 2px #000;box-shadow:0 -5px 14px #0006;position:relative}
+#tray{background:var(--tray) var(--wood) 50% 0/max(100%,420px) auto;color:#fff;padding:18px 12px 12px;text-shadow:0 1px 2px #000;box-shadow:0 -5px 14px #0006;position:relative}
 #tray>div{max-width:480px;margin:auto;display:flex;align-items:center;gap:8px}
 #hint{min-height:24px;text-align:center;max-width:480px;margin:0 auto 5px;font-size:15px}
 #cur{width:80px;height:80px;flex:none;border-radius:10px;box-shadow:0 0 0 4px #ffd84a,0 4px 12px #000a;overflow:hidden;touch-action:none;cursor:grab;margin-left:4px}
-#next{display:flex;gap:6px;flex:1;padding-left:4px}#next svg{width:44px;height:44px;border-radius:6px;display:block;box-shadow:0 0 0 1.500px #c9963c}
+#next{display:flex;align-items:center;gap:6px;flex:1;padding-left:4px}#next svg{width:44px;height:auto;aspect-ratio:1;border-radius:6px;display:block;box-shadow:0 0 0 1.5px var(--line)}
 #tray svg{display:block}#cur svg{width:100%;height:100%}
 #left{font-size:14px;line-height:1.3}
 #dig{font-size:14px;min-height:66px;display:flex;align-items:center;gap:3px;padding:0}#dig img{width:28px;height:28px;margin-left:-4px}
-#dig[aria-pressed=true]{border-image-source:url(art/red.webp)}#dig:disabled{opacity:.55;cursor:default}
+#dig[aria-pressed=true]{border-image-source:var(--red)}#dig:disabled{opacity:.55;cursor:default}
 
 /* 棋盤圖層 */
 .soil .wetg,.soil .water{opacity:0;transition:opacity .28s}
@@ -71,7 +73,7 @@ h1,h2,p{margin:0}
 
 /* 彈出面板 */
 .veil{position:fixed;inset:0;background:#0d3f4f66;display:flex;align-items:flex-end;justify-content:center;z-index:5}
-.sheet{background:#6b3516 url(art/wood.webp) 50% 0/100% 100%;color:#fff;text-shadow:0 1px 2px #000;outline:0;box-shadow:0 0 0 2px #c9963c,0 -8px 30px #0009;width:100%;max-width:520px;border-radius:14px 14px 0 0;padding:28px 18px 20px;display:grid;gap:12px;text-align:center;max-height:92%;overflow:auto}
+.sheet{background:var(--tray) var(--wood) 50% 0/100% 100%;color:#fff;text-shadow:0 1px 2px #000;outline:0;box-shadow:0 0 0 2px var(--line),0 -8px 30px #0009;width:100%;max-width:520px;border-radius:14px 14px 0 0;padding:28px 18px 20px;display:grid;gap:12px;text-align:center;max-height:92%;overflow:auto}
 @media(min-height:900px) and (min-width:560px){.veil{align-items:center}.sheet{border-radius:14px}}
 .sheet h2{font-size:32px;line-height:1.1;font-weight:400}
 .sheet .stars{justify-content:center}.sheet .stars img{width:62px;height:62px}
@@ -80,12 +82,13 @@ h1,h2,p{margin:0}
 @keyframes star{from{transform:scale(0) rotate(-50deg)}}
 #burst{position:fixed;left:50%;top:45%;pointer-events:none;z-index:6}#burst img{position:absolute;width:30px;height:30px;margin:-15px;opacity:0;animation:fly 1.5s cubic-bezier(.15,.7,.5,1) var(--w) both}
 @keyframes fly{0%{opacity:0;transform:scale(.3)}15%{opacity:1}65%{opacity:1}to{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(1)}}
-.face{width:112px;height:112px;border-radius:50%;margin:auto;display:block;box-shadow:0 0 0 4px #c9963c,0 0 0 6px #5b3410,0 5px 14px #000a}
+.face{width:112px;height:112px;border-radius:50%;margin:auto;display:block;box-shadow:0 0 0 4px var(--line),0 0 0 6px #0006,0 5px 14px #000a}
 #how{text-align:left;display:grid;gap:10px}
 #how div{display:flex;gap:12px;align-items:center}#how svg{width:52px;height:52px;flex:none;border-radius:9px}
 @media(max-height:620px){#levels{margin-top:30px}#levels button{min-height:48px}#hud{height:56px;margin-top:4px}#cur{width:62px;height:62px}#tray{padding:13px 12px 6px}#dig{min-height:56px}}
 @media(min-width:680px){#home{align-items:flex-end;padding-right:4vw}#levels,#opts{width:380px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#busy{position:fixed;inset:0;z-index:9;display:grid;place-content:center;background:#0009;color:#fff;font-size:20px}
 </style></head><body>
 
 <main id="home">
@@ -97,13 +100,14 @@ h1,h2,p{margin:0}
 <main id="game" hidden>
  <div id="hud"><button class="b" id="pause">暫停</button><div id="clock" aria-label="剩餘時間"></div>
   <div class="gauge"><div><span id="pct"></span><span>目標 80%</span></div><i><u id="bar"></u><s></s></i></div></div>
- <svg id="board" tabindex="0" role="application" aria-label="田地。方向鍵移動，Enter 放下水管"></svg>
+ <svg id="board" tabindex="0" role="application" aria-label="棋盤。方向鍵移動，Enter 放下水管"></svg>
  <canvas id="flow" aria-hidden="true"></canvas>
  <div id="tray"><p id="hint" aria-live="polite"></p><div>
   <div id="cur" role="img"></div><div id="next" role="img"></div><div id="left"></div>
   <button class="b" id="dig" aria-pressed="false"></button></div></div>
 </main>
 <div class="veil" id="veil" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+<div id="busy" role="status" hidden>準備場景中…</div>
 <div id="burst" aria-hidden="true"></div>
 
 <script>
@@ -144,25 +148,60 @@ const $=i=>document.getElementById(i),KEY='water-fields-v1';
 let save={best:{},free:false,sound:true,music:true,seen:false};
 try{Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch{}};
+/* 主題：每開一局換一種外觀，玩法不變。素材在 art/<代號>/，檔名和田園版相同，配樂在 SONGS。
+   water 是水流著色（邊緣、中心、紋理、浪花），fall 是水門瀑布的起點高度與上下半寬 */
+const THEMES={
+ farm:{n:'田園',dir:'art/',gate:'水門',liq:'水',drop:'水滴',lab:'灌溉',verb:'灌溉',dig:'挖除',full:'整片田都灌滿了',pass:'過關，田裡有水了',
+  line:'#c9963c',tray:'#6b3516',bar:'#a8f4ff,#22b4d8 45%,#0b7fae',back:'#5b371c',water:[[.05,.60,.76],[.01,.30,.50],[.05,.22,.24],[.90,1,1]],fall:[.53,.13,.185]},
+ snow:{n:'雪夜溫泉',gate:'湯屋',liq:'溫泉',drop:'水滴',lab:'灌溉',verb:'灌溉',dig:'挖除',full:'整片雪地都融化了',pass:'過關，溫泉流過來了',
+  line:'#c77a45',tray:'#141d45',bar:'#d9fff0,#3cc9b0 45%,#14796f',back:'#1c1a24',water:[[.14,.62,.56],[.04,.36,.37],[.26,.22,.08],[1,.95,.72]],fall:[.64,.10,.15]},
+ mars:{n:'火星溫室',gate:'融冰塔',liq:'水',drop:'光點',lab:'灌溉',verb:'灌溉',dig:'拆除',full:'整座溫室都長滿了',pass:'過關，紅土長出新芽了',
+  line:'#c9ced3',tray:'#2f3338',bar:'#c9fbff,#1fd0f2 45%,#0a86b5',back:'#23262a',water:[[.02,.66,.86],[0,.34,.58],[.05,.25,.25],[.85,1,1]],fall:[.53,.10,.17]},
+ desert:{n:'沙漠綠洲',gate:'噴泉',liq:'水',drop:'水滴',lab:'灌溉',verb:'灌溉',dig:'挖除',full:'整片沙地都變成綠洲了',pass:'過關，沙地開花了',
+  line:'#e0b04e',tray:'#0a1f7a',bar:'#b9e4ff,#2f8df0 45%,#0d4bb0',back:'#8a6233',water:[[.03,.44,.88],[.01,.20,.58],[.05,.20,.20],[.88,.96,1]],fall:[.54,.11,.18]},
+ candy:{n:'糖果工坊',gate:'糖鍋',liq:'糖漿',drop:'糖滴',lab:'糖漿',verb:'灌滿',dig:'挖除',full:'每一格都灌滿糖漿了',pass:'過關，糖漿送到了',
+  line:'#f3cf83',tray:'#c41f4d',bar:'#ffc2d2,#f0386b 45%,#b30d3c',back:'#a8662c',water:[[.86,.06,.24],[.56,.01,.13],[.16,.08,.12],[1,.76,.83]],fall:[.46,.06,.12]},
+ glow:{n:'螢光森林',gate:'樹洞',liq:'光流',drop:'光滴',lab:'點亮',verb:'點亮',dig:'挖除',full:'整座森林都亮起來了',pass:'過關，光流過來了',
+  line:'#a9a4bd',tray:'#351440',bar:'#fff6c2,#f8c22e 45%,#c07c05',back:'#1a0f1f',water:[[.96,.68,.08],[.72,.40,.01],[.10,.18,.08],[1,.98,.78]],fall:[.55,.12,.16]}};
+for(const k in THEMES)THEMES[k].dir||=`art/${k}/`;
+let T=THEMES.farm;
+const PIPES=[3,5,6,7,9,10,11,12,13,14,15];
+// 換上某個主題的介面圖與顏色
+function skin(k){T=THEMES[k];const st=document.documentElement.style;for(const n of['teal','red','plaque','wood','bg'])st.setProperty('--'+n,`url(${T.dir}${n}.webp)`);
+ for(const n of['line','tray','bar'])st.setProperty('--'+n,T[n])}
+// 六種主題洗成一疊輪流抽，抽完再洗，所以不會連續重複
+function draw(){const all=Object.keys(THEMES);let b=(Array.isArray(save.bag)?save.bag:[]).filter(k=>THEMES[k]);
+ if(!b.length){b=shuffle(all,Math.random);if(b.at(-1)===save.theme)b.reverse()}
+ save.theme=b.pop();save.bag=b;keep();return save.theme}
+// 只預先載入下一局要用的主題；ready 保留圖片參照，換局後就放掉
+let upcoming=draw(),ready=null;
+function prep(k){if(ready?.k===k)return ready.p;
+ const im=[...PIPES.flatMap(m=>['p'+m,'w'+m]),'soil','paddy','frame','gate','drop','spade','face','bg','wood','plaque','teal','red'].map(n=>{const i=new Image();i.src=THEMES[k].dir+n+'.webp';return i});
+ ready={k,im,p:Promise.all(im.map(i=>i.decode().catch(()=>{})))};return ready.p}
 let g=null,ghost=-1,digging=false,tick=0,cursor=-1,endT=0;
 
 /* 聲音：第一次觸碰後才能播放。音樂與音效分開開關，水聲跟著灌溉比例變大 */
 const Snd=(()=>{
  let ac,amb,mg,sg;const buf={},SFX=['place','drip','dig','tap','tick','no','win','lose'];
- // 曲目：檔名、曲名、循環長度（秒）。加新曲只要在這裡多一行
- const SONGS=[['music','湖畔',101.05263],['music2','插秧',73.84615],['music3','夕照',116.36363],['music4','夏祭',66.20689]];
- let cur=null,next=null,loading=null;
+ // 曲目：檔名、曲名、循環長度（秒）、主題。加新曲只要在這裡多一筆
+ const SONGS=[['music','湖畔',101.05263,'farm'],['music2','插秧',73.84615,'farm'],['music3','夕照',116.36363,'farm'],['music4','夏祭',66.20689,'farm'],
+  ['snow-1','湯煙',91.42857,'snow'],['snow-2','雪燈',72.0,'snow'],
+  ['mars-1','紅色溫室',80.0,'mars'],['mars-2','雙月',82.28571,'mars'],
+  ['desert-1','駝鈴',83.47825,'desert'],['desert-2','綠洲之夜',87.27272,'desert'],
+  ['candy-1','糖果工坊',60.95238,'candy'],['candy-2','棉花糖',76.36363,'candy'],
+  ['glow-1','螢火',91.42857,'glow'],['glow-2','夜露',87.27272,'glow']];
+ let cur=null,next=null,loading=null,th=upcoming;
  // 檔案一開頁就先下載，第一次觸碰時只剩解碼；失敗的話下次觸碰再試
  const raw={},load=n=>raw[n]||=fetch(`snd/${n}.mp3`).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).catch(e=>{delete raw[n];throw e});
  const get=async n=>{const d=await load(n);delete raw[n];buf[n]=await new Promise((a,b)=>ac.decodeAudioData(d,a,b))};
- // 隨機挑一首，不會連續重複；一次只保留正在播和下一首，省記憶體與流量
- const pick=not=>{const a=SONGS.filter(x=>x!==not);return a[Math.random()*a.length|0]};
+ // 從目前主題隨機挑一首，不會連續重複；一次只保留正在播和下一首，省記憶體與流量
+ const pick=not=>{const a=SONGS.filter(x=>x!==not&&x[3]===th);return a[Math.random()*a.length|0]};
  let want=pick();[...SFX,want[0]].forEach(n=>load(n).catch(()=>{}));
  // iPhone 靜音模式預設會連 Web Audio 一起關掉。開著音樂時改成媒體播放，就跟影片一樣聽得到
  const session=()=>{try{if(navigator.audioSession)navigator.audioSession.type=save.music?'playback':'ambient'}catch{}};
  function ready(){                                // 備好下一首
   if(!ac||!save.music||next||loading)return loading;
-  const w=want;return loading=get(w[0]).then(()=>{next=w}).catch(e=>console.warn('music',e)).finally(()=>{loading=null})}
+  const w=want;return loading=get(w[0]).then(()=>{if(w[3]===th)next=w;else delete buf[w[0]]}).catch(e=>console.warn('music',e)).finally(()=>{loading=null})}
  function start(){                                // 舊曲淡出、新曲淡入
   if(!next)return;const w=next,t=ac.currentTime,s=ac.createBufferSource(),v=ac.createGain(),old=cur;next=null;
   s.buffer=buf[w[0]];delete buf[w[0]];s.loop=true;s.loopStart=.3;s.loopEnd=.3+w[2];
@@ -171,7 +210,9 @@ const Snd=(()=>{
   cur={s,v,w,t};want=pick(w);mix()}
  // 每首播完一輪就換；下一首還沒載好就先繼續循環
  function music(){if(!ac||!save.music)return;if(!cur){next?start():ready()?.then(()=>{if(!cur)start()});return}
-  const left=cur.w[2]-(ac.currentTime-cur.t);if(left<25)ready();if(left<2&&next)start()}
+  const left=cur.w[3]===th?cur.w[2]-(ac.currentTime-cur.t):0;if(left<25)ready();if(left<2&&next)start()}
+ // 換主題：丟掉備好的舊主題曲子，新曲載好就淡入
+ function theme(k){if(k===th)return;th=k;if(next){delete buf[next[0]];next=null}want=pick();music()}
  async function skip(){if(!ac||!save.music)return;await ready();start();return cur?.w[1]}
  setInterval(()=>{if(ac?.state==='running')music()},1000);
  function unlock(){try{
@@ -193,38 +234,36 @@ const Snd=(()=>{
  document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
  new MutationObserver(mix).observe($('veil'),{attributes:true});
  addEventListener('click',e=>{if(e.target.closest?.('.b'))play('tap',.5)});
- return{play,mix,skip,get title(){return cur?.w[1]},get state(){return{ctx:ac?.state,loaded:Object.keys(buf).length,song:cur?.w[1],next:next?.[1],music:mg?.gain.value,water:amb?.gain.value}}}})();
+ return{play,mix,skip,theme,get title(){return cur?.w[1]},get state(){return{ctx:ac?.state,loaded:Object.keys(buf).length,song:cur?.w[1],next:next?.[1],music:mg?.gain.value,water:amb?.gain.value}}}})();
 
 /* 圖形 */
 // 美術素材在 art/：p 是乾的水管，w 是通水的玻璃水管，數字就是方向位元
-const img=(n,k='')=>`<image href="art/${n}.webp" width="100" height="100" ${k}/>`;
+const img=(n,k='')=>`<image href="${T.dir}${n}.webp" width="100" height="100" ${k}/>`;
 const pipe=m=>img('p'+m)+img('w'+m,'class="water"');
-const ground=img('soil')+img('paddy','class="wetg"');
-const tile=(m,wet)=>`<svg viewBox="0 0 100 100"><g class="soil ${wet?'wet':''}">${ground}${m?pipe(m):''}</g></svg>`;
+const ground=()=>img('soil')+img('paddy','class="wetg"');
+const tile=(m,wet)=>`<svg viewBox="0 0 100 100"><g class="soil ${wet?'wet':''}">${ground()}${m?pipe(m):''}</g></svg>`;
 const stars=n=>`<span class="stars" role="img" aria-label="${n} 顆星">${[1,2,3].map(i=>`<img src="art/star${i<=n?'':0}.webp" alt="">`).join('')}</span>`;
 // 田框：四角維持原比例，四邊各用整條邊重複兩次
-const cut=(sx,sy,sw,sh,x,y,w,h)=>`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${sx} ${sy} ${sw} ${sh}" preserveAspectRatio="none"><image href="art/frame.webp" width="1024" height="1024"/></svg>`;
+const cut=(sx,sy,sw,sh,x,y,w,h)=>`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${sx} ${sy} ${sw} ${sh}" preserveAspectRatio="none"><image href="${T.dir}frame.webp" width="1024" height="1024"/></svg>`;
 function frame(W,H){const b=36,s=82,L=1024-s,M=L-s;let o='';
  for(const k of[0,1]){o+=cut(s,0,M,s,k*W/2,-b,W/2+1,b)+cut(s,L,M,s,k*W/2,H,W/2+1,b)+cut(0,s,s,M,-b,k*H/2,b,H/2+1)+cut(L,s,s,M,W,k*H/2,b,H/2+1)}
  return o+cut(0,0,s,s,-b,-b,b,b)+cut(L,0,s,s,W,-b,b,b)+cut(0,L,s,s,-b,H,b,b)+cut(L,L,s,s,W,H,b,b)}
-for(const m of[3,5,6,7,9,10,11,12,13,14,15])for(const k of'pw')new Image().src=`art/${k+m}.webp`;
-for(const n of['soil','paddy','frame','gate','drop','bg','wood'])new Image().src=`art/${n}.webp`;
 const NAME={5:'直向水管',10:'橫向水管',15:'十字水管'},nm=m=>NAME[m]||(bits(m)===3?'三岔水管':'轉彎水管');
 const secs=l=>Math.round(l.w*l.h*l.s),mmss=t=>`${t/60|0}:${String(Math.ceil(t)%60).padStart(2,0)}`;
 
 /* 水流：用 WebGL 畫在棋盤上，水頭會沿著管線前進。不能用 WebGL 時退回靜態的通水圖 */
 const Water=(()=>{
- const cv=$('flow'),STEP=.11,tex={};let gl,U,cells=[],raf=0,ok=false,shown=0;
+ const cv=$('flow'),STEP=.11,tex={};let gl,U,cells=[],raf=0,ok=false,shown=0,up=false,want=null;
  const VS=`attribute vec2 a;uniform vec4 box;uniform vec2 res;varying vec2 v;void main(){v=a;vec2 p=(box.xy+a*box.zw)/res*2.-1.;gl_Position=vec4(p.x,-p.y,0.,1.);}`;
- const FS=`precision highp float;varying vec2 v;uniform sampler2D tx;uniform float t,head,mode,off;uniform vec2 dir;uniform vec3 ex;
+ const FS=`precision highp float;varying vec2 v;uniform sampler2D tx;uniform float t,head,mode,off;uniform vec2 dir;uniform vec3 ex,kA,kB,kC,kF,fall;
  float h(vec2 p){p=mod(p,64.);return fract(sin(dot(p,vec2(12.99,78.23)))*4375.85);}
  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
  vec3 water(float s,float l,float w,out float foam){float k=l/w,y=s*3.-t*2.6;
   float a=n(vec2(k*2.2+sin(y*.9)*.6+20.,y)),b=n(vec2(k*4.5-sin(y*.7)*.5+40.,y*1.7+9.));
   foam=smoothstep(.60,.86,a*.62+b*.45);
-  vec3 c=mix(vec3(.05,.60,.76),vec3(.01,.30,.50),k*k);c+=vec3(.05,.22,.24)*b;return mix(c,vec3(.90,1.,1.),foam*.85);}
+  vec3 c=mix(kA,kB,k*k);c+=kC*b;return mix(c,kF,foam*.85);}
  void main(){float foam;
-  if(mode>.5){float y=(v.y-.53)/.47,hw=mix(.13,.185,y),l=v.x-.497;vec3 c=water(v.y*1.6,l,hw,foam);
+  if(mode>.5){float y=(v.y-fall.x)/(1.-fall.x),hw=mix(fall.y,fall.z,y),l=v.x-.497;vec3 c=water(v.y*1.6,l,hw,foam);
    float m=smoothstep(hw,hw*.8,abs(l))*smoothstep(.0,.08,y);float a=m*(.35+.6*foam);gl_FragColor=vec4(c*a,a);return;}
   vec4 base=texture2D(tx,v);vec2 q=v-.5,p=vec2(dot(q,vec2(dir.y,-dir.x)),dot(q,dir)); // dir 是入水後的前進方向
   float s,l,cnt=ex.x+ex.y+ex.z,W=.168,clip=1.;
@@ -236,20 +275,25 @@ const Water=(()=>{
   float lx=(v.x-.5)+(v.y-.5);c+=vec3(.55)*smoothstep(.05,.0,abs(l+.085))*(.35+.3*n(vec2(s*5.,3.))); // 玻璃反光
   c=mix(c,vec3(1.),smoothstep(.13,.02,abs(s-head+.05))*step(head,1.05)*.8); // 水頭的浪花
   vec3 o=mix(base.rgb,c*base.a,m*.9);gl_FragColor=vec4(o,base.a)*on;}`;
- async function load(n){const b=await(await fetch(`art/${n}.webp`)).blob(),im=await createImageBitmap(b,{premultiplyAlpha:'premultiply'}),x=gl.createTexture();
+ async function load(n,dir){const b=await(await fetch(`${dir}${n}.webp`)).blob(),im=await createImageBitmap(b,{premultiplyAlpha:'premultiply'}),x=gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D,x);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
-  for(const[k,q]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,q);tex[n]=x}
+  for(const[k,q]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,q);return[n,x]}
+ // 換主題：先退回靜態圖，十一張水管貼圖都到齊才開始畫水流
+ async function theme(t){want=t;if(!up||ok===t)return;ok=false;$('game').classList.remove('gl');
+  const a=await Promise.all(PIPES.map(m=>load('w'+m,t.dir)));if(!up||want!==t){a.forEach(([,x])=>gl.deleteTexture(x));return}
+  for(const[n,x]of a){if(tex[n])gl.deleteTexture(tex[n]);tex[n]=x}
+  ['kA','kB','kC','kF'].forEach((n,i)=>gl.uniform3f(U[n],...t.water[i]));gl.uniform3f(U.fall,...t.fall);
+  ok=t;$('game').classList.add('gl');raf||=requestAnimationFrame(draw)}
  async function init(){
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   gl=cv.getContext('webgl',{alpha:true,antialias:false});if(!gl)return;
   const P=gl.createProgram();for(const[k,c]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const x=gl.createShader(k);gl.shaderSource(x,c);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));gl.attachShader(P,x)}
-  gl.linkProgram(P);gl.useProgram(P);U=Object.fromEntries(['box','res','t','head','mode','off','dir','ex'].map(n=>[n,gl.getUniformLocation(P,n)]));
+  gl.linkProgram(P);gl.useProgram(P);U=Object.fromEntries(['box','res','t','head','mode','off','dir','ex','kA','kB','kC','kF','fall'].map(n=>[n,gl.getUniformLocation(P,n)]));
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);
   const a=gl.getAttribLocation(P,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-  await Promise.all([3,5,6,7,9,10,11,12,13,14,15].map(m=>load('w'+m)));
-  cv.addEventListener('webglcontextlost',()=>{ok=false;$('game').classList.remove('gl')});
-  ok=true;$('game').classList.add('gl');raf||=requestAnimationFrame(draw)}
+  cv.addEventListener('webglcontextlost',()=>{ok=up=false;$('game').classList.remove('gl')});
+  up=true;if(want)await theme(want)}
  function draw(now){raf=0;if(!ok||!g)return;raf=requestAnimationFrame(draw);if(now-shown<30||!$('veil').hidden&&!g.over)return;shown=now;
   const k=Math.min(devicePixelRatio||1,2),B=cv.getBoundingClientRect(),W=Math.round(B.width*k),H=Math.round(B.height*k),M=$('board').getScreenCTM();if(!M||!W)return;
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
@@ -266,12 +310,12 @@ const Water=(()=>{
    return{m,d:v,dir,ex:[has(3),has(2),has(1)],t:old&&old.m===m?old.t:now+Math.max(0,v-near)*STEP}});
   if(ok)raf||=requestAnimationFrame(draw)}
  init().catch(e=>{ok=false;console.warn('water',e)});
- return{set,reset(){cells=[]}}})();
+ return{set,reset(){cells=[]},theme:t=>theme(t).catch(e=>console.warn('water',e))}})();
 
 /* 選關 */
 const bk=i=>(save.free?'f':'t')+i;
 function home(){
- g=null;clearTimeout(endT);$('burst').innerHTML='';$('veil').hidden=$('game').hidden=true;$('home').hidden=false;
+ g=null;busy=0;$('busy').hidden=true;skin('farm');prep(upcoming);clearTimeout(endT);$('burst').innerHTML='';$('veil').hidden=$('game').hidden=true;$('home').hidden=false;
  $('levels').innerHTML=LEVELS.map((l,i)=>{const b=save.best[bk(i)];return `<button class="b wood" data-i="${i}"><span><b>${l.n}</b><small>${l.w}×${l.h} 格，${save.free?'不限時':mmss(secs(l))}${b!=null?`，最佳 ${b}%`:''}</small></span>${stars(b==null?0:rate(b,100))}</button>`}).join('');
  $('pace').textContent=save.free?'不限時':'限時';$('snd').textContent=save.sound?'音效開':'音效關';$('mus').textContent=save.music?'音樂開':'音樂關';Snd.mix()}
 $('levels').onclick=e=>{const b=e.target.closest('button');if(b)start(+b.dataset.i)};
@@ -280,37 +324,42 @@ $('snd').onclick=()=>{save.sound=!save.sound;keep();Snd.mix();home()};
 $('mus').onclick=()=>{save.music=!save.music;keep();Snd.mix();home()};
 $('help').onclick=()=>help();
 
-function start(i){
- clearTimeout(endT);$('burst').innerHTML='';const l=LEVELS[i],gate=1+(Math.random()*(l.w-2)|0);
- g={i,w:l.w,h:l.h,gate,c:Array(l.w*l.h).fill(0),q:deal(l.w,l.h,gate),t:secs(l),all:secs(l),free:save.free,digs:2,run:false,over:false};
+let busy=0;
+async function start(i){
+ // 下一個主題通常早就載好了；網路慢就先等一下，最多六秒
+ if(busy)return;const me=busy=performance.now(),k=upcoming,wait=setTimeout(()=>{$('busy').hidden=false},150);
+ await Promise.race([prep(k),new Promise(f=>setTimeout(f,6000))]);clearTimeout(wait);if(busy!==me)return;busy=0;$('busy').hidden=true;
+ upcoming=draw();clearTimeout(endT);$('burst').innerHTML='';const l=LEVELS[i],gate=1+(Math.random()*(l.w-2)|0);
+ g={theme:k,i,w:l.w,h:l.h,gate,c:Array(l.w*l.h).fill(0),q:deal(l.w,l.h,gate),t:secs(l),all:secs(l),free:save.free,digs:2,run:false,over:false};
  open();if(!save.seen){save.seen=true;keep();help()}}
 function open(){
+ skin(g.theme||='farm');Snd.theme(g.theme);Water.theme(T);
  digging=false;ghost=cursor=-1;$('home').hidden=true;$('veil').hidden=true;$('game').hidden=false;
  const {w,h,gate}=g,W=w*100,H=h*100;
  $('board').setAttribute('viewBox',`-42 -138 ${W+84} ${H+190}`);$('board').setAttribute('preserveAspectRatio','xMidYMin meet');
- $('board').innerHTML=`<rect x="-34" y="-20" width="${W+76}" height="${H+68}" rx="14" fill="#0b1f08" opacity=".45"/><rect x="-6" y="-6" width="${W+12}" height="${H+12}" fill="#5b371c"/>
- ${frame(W,H)}<image href="art/gate.webp" x="${gate*100-20}" y="-154" width="140" height="160"/>
+ $('board').innerHTML=`<rect x="-34" y="-20" width="${W+76}" height="${H+68}" rx="14" fill="#0b1f08" opacity=".45"/><rect x="-6" y="-6" width="${W+12}" height="${H+12}" fill="${T.back}"/>
+ ${frame(W,H)}<image href="${T.dir}gate.webp" x="${gate*100-20}" y="-154" width="140" height="160"/>
  <g id="cells">${g.c.map((m,i)=>`<g transform="translate(${i%w*100} ${(i/w|0)*100})"><g class="soil"></g></g>`).join('')}</g>
  <g id="gh" pointer-events="none"></g>`;
- Water.reset();g.c.forEach((_,i)=>paint(i));update();say(guide()||'點一塊田放下水管，按住滑動可以先預覽');clearInterval(tick);last=performance.now();tick=setInterval(step,200)}
+ Water.reset();g.c.forEach((_,i)=>paint(i));update();say(guide()||`${T.n}：點一格放下水管，滑動可以先預覽`);clearInterval(tick);last=performance.now();tick=setInterval(step,200)}
 const cell=i=>$('cells').children[i].firstChild;
-function paint(i,pop){const e=cell(i);e.innerHTML=ground+(g.c[i]?`<g class="${pop?'pop':''}">${pipe(g.c[i])}</g>`:'<image class="drop" href="art/drop.webp" x="27" y="27" width="46" height="46"/>')}
+function paint(i,pop){const e=cell(i);e.innerHTML=ground()+(g.c[i]?`<g class="${pop?'pop':''}">${pipe(g.c[i])}</g>`:`<image class="drop" href="${T.dir}drop.webp" x="27" y="27" width="46" height="46"/>`)}
 const say=t=>$('hint').textContent=t;
 function update(){
  const f=flow(g.c,g.w,g.h,g.gate),old=g.wet||0,near=Math.min(...f.d.filter((d,i)=>d>=0&&!cell(i).classList.contains('wet')),99);
  f.d.forEach((d,i)=>{const e=cell(i);e.style.setProperty('--d',Math.max(0,d-near));e.classList.toggle('wet',d>=0);e.classList.toggle('damp',f.damp.has(i))});
  Water.set(f.d,near);
  g.wet=f.wet;const p=Math.floor(f.wet/g.c.length*100);
- $('pct').textContent=`灌溉 ${p}%`;$('bar').style.width=p+'%';
+ $('pct').textContent=`${T.lab} ${p}%`;$('bar').style.width=p+'%';
  const [a,...r]=g.q;$('cur').innerHTML=a?tile(a):'';$('cur').setAttribute('aria-label','現在：'+(a?nm(a):'無'));
  $('next').innerHTML=r.slice(0,3).map(m=>tile(m)).join('');$('next').setAttribute('aria-label','接下來：'+r.slice(0,3).map(nm).join('、'));
  $('left').innerHTML=`剩<br>${g.q.length} 片`;
- $('dig').innerHTML=digging?'取消':`<img src="art/spade.webp" alt=""><span>挖除<br>剩 ${g.digs} 次</span>`;$('dig').disabled=!g.digs;$('dig').setAttribute('aria-pressed',digging);$('board').classList.toggle('seek',!g.wet&&!digging&&!!(g.q[0]&1));clock();
+ $('dig').innerHTML=digging?'取消':`<img src="${T.dir}spade.webp" alt=""><span>${T.dig}<br>剩 ${g.digs} 次</span>`;$('dig').disabled=!g.digs;$('dig').setAttribute('aria-pressed',digging);$('board').classList.toggle('seek',!g.wet&&!digging&&!!(g.q[0]&1));clock();
  Snd.mix();return f.wet-old}
 // 接上水門之前，依手上這片水管告訴玩家該怎麼放
 function guide(){const m=g.q[0];if(!m||g.wet)return'';
- if(g.c[g.gate])return'水門下面被擋住了，用挖除清掉那一片';
- return m&1?'這片上面有開口，放到水門正下方就會通水':'這片接不到水門，先放到用得上的角落'}
+ if(g.c[g.gate])return`${T.gate}下面被擋住了，用${T.dig}清掉那一片`;
+ return m&1?`這片上面有開口，放到${T.gate}正下方就會接通`:`這片接不到${T.gate}，先放到用得上的角落`}
 function clock(){$('clock').textContent=g.free?'不限時':mmss(g.t);$('clock').style.fontSize=g.free?'18px':'';$('clock').classList.toggle('low',!g.free&&g.t<=20)}
 let last=0;
 function step(){const n=performance.now(),dt=(n-last)/1000;last=n;
@@ -321,15 +370,15 @@ function act(i){
  if(!g||g.over||i<0)return;
  if(digging){
   if(!g.c[i])return refuse(i,'這裡還沒有水管，請選一片放好的');
-  g.q.push(g.c[i]);g.c[i]=0;g.digs--;digging=false;paint(i);update();Snd.play('dig',.7);say('挖起來的水管排到最後面了');return}
- if(g.c[i])return refuse(i,'這塊田已經有水管了');
+  g.q.push(g.c[i]);g.c[i]=0;g.digs--;digging=false;paint(i);update();Snd.play('dig',.7);say(`${T.dig}的水管排到最後面了`);return}
+ if(g.c[i])return refuse(i,'這格已經有水管了');
  g.run=true;g.c[i]=g.q.shift();paint(i,true);const up=update();
  Snd.play('place',.65,.95+Math.random()*.1);for(let k=0;k<Math.min(up,8);k++)Snd.play('drip',.35,[1,1.122,1.26,1.498,1.682,2,2.245,2.52][k]*.8,.08+k*.11);
  try{navigator.vibrate?.(8)}catch{}
- say(guide()||up>1&&`一口氣灌溉了 ${up} 塊田`||'水滴標出水已經流到的空地');
+ say(guide()||up>1&&`一口氣${T.verb}了 ${up} 格`||`${T.drop}標出${T.liq}已經流到的空地`);
  if(!g.q.length)finish()}
 function refuse(i,t){say(t);Snd.play('no',.5);const e=cell(i);e.classList.remove('no');void e.getBoundingClientRect();e.classList.add('no')}
-$('dig').onclick=()=>{if(g.over)return;digging=!digging;update();say(digging?'點一片要挖起來的水管':'')};
+$('dig').onclick=()=>{if(g.over)return;digging=!digging;update();say(digging?`點一片要${T.dig}的水管`:'')};
 
 /* 觸控：按下預覽，滑動換格，放開才放下，滑出田地就取消 */
 function at(e){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform($('board').getScreenCTM().inverse()),x=Math.floor(p.x/100),y=Math.floor(p.y/100);
@@ -360,24 +409,24 @@ const shut=()=>{$('veil').hidden=true;last=performance.now()};
 $('sheet').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;
  if(a==='go')shut();if(a==='home')home();if(a==='again')start(g.i);if(a==='next')start(g.i+1);if(a==='how')help(true);if(a==='pause')pause();
  if(a==='snd'){save.sound=!save.sound;keep();pause();Snd.mix()}if(a==='skip')Snd.skip().then(()=>{if(g&&!g.over&&$('sheet').querySelector('[data-a=skip]'))pause()});if(a==='mus'){save.music=!save.music;keep();pause();Snd.mix()}};
-function pause(){if(!g||g.over)return;pid=null;show(-1);sheet(`<h2>暫停中</h2><p>${LEVELS[g.i].n}，還剩 ${g.q.length} 片水管</p><div class="row"><button class="b main" data-a="go">繼續</button><button class="b" data-a="again">重新開始</button><button class="b" data-a="how">玩法</button>${save.music?`<button class="b" data-a="skip">換一首${Snd.title?`：${Snd.title}`:''}</button>`:''}<button class="b" data-a="mus">${save.music?'音樂開':'音樂關'}</button><button class="b" data-a="snd">${save.sound?'音效開':'音效關'}</button><button class="b" data-a="home">回選關</button></div>`)}
+function pause(){if(!g||g.over)return;pid=null;show(-1);sheet(`<h2>暫停中</h2><p>${T.n}・${LEVELS[g.i].n}，還剩 ${g.q.length} 片水管</p><div class="row"><button class="b main" data-a="go">繼續</button><button class="b" data-a="again">重新開始</button><button class="b" data-a="how">玩法</button>${save.music?`<button class="b" data-a="skip">換一首${Snd.title?`：${Snd.title}`:''}</button>`:''}<button class="b" data-a="mus">${save.music?'音樂開':'音樂關'}</button><button class="b" data-a="snd">${save.sound?'音效開':'音效關'}</button><button class="b" data-a="home">回選關</button></div>`)}
 $('pause').onclick=pause;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&g&&!g.over)$('veil').hidden?pause():shut()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&g&&!g.over&&g.run&&!g.free&&$('veil').hidden)pause()});
 function help(back){sheet(`<h2>玩法</h2><div id="how">
- <div>${tile(5,1)}<p>把水管一片片放進田裡，讓水門的水流過去。80% 的田有水就過關。</p></div>
+ <div>${tile(5,1)}<p>把水管一片片放進格子，讓${T.gate}的${T.liq}流過去，流到 80% 的格子就過關。</p></div>
  <div>${tile(14)}<p>水管不能旋轉，放下就固定。右邊會先顯示接下來的三片。</p></div>
  <div>${tile(3)}<p>一時用不到的，先放到遠一點的角落，之後再接過去。</p></div>
- <div>${tile(15)}<p>每局可以挖除兩次，挖起來的水管會排到最後。每局都湊得出 100%。</p></div></div>
+ <div>${tile(15)}<p>每局可以${T.dig}兩次，${T.dig}的水管會排到最後。每局都湊得出 100%。</p></div></div>
  <div class="row"><button class="b main" data-a="${back?'pause':'go'}">知道了</button></div>`)}
 function finish(){
- g.over=true;pid=null;show(-1);const p=Math.floor(g.wet/g.c.length*100),s=rate(g.wet,g.c.length),k=(g.free?'f':'t')+g.i,rec=p>(save.best[k]??-1);
+ g.over=true;pid=null;show(-1);prep(upcoming);const p=Math.floor(g.wet/g.c.length*100),s=rate(g.wet,g.c.length),k=(g.free?'f':'t')+g.i,rec=p>(save.best[k]??-1);
  if(rec){save.best[k]=p;keep()}
  const need=Math.ceil(g.c.length*.8)-g.wet,out=g.q.length>0,me=g;
  endT=setTimeout(()=>{if(g!==me)return;Snd.play(s?'win':'lose',.8);
- if(s)$('burst').innerHTML=Array.from({length:8+s*6},(_,i)=>{const a=Math.random()*6.283,d=110+Math.random()*190;return`<img src="art/${i%3?'drop':'star'}.webp" alt="" style="--x:${Math.cos(a)*d|0}px;--y:${Math.sin(a)*d-60|0}px;--r:${Math.random()*360|0}deg;--w:${i*.025}s">`}).join('');
- sheet(`<img class="face" src="art/face.webp" alt=""><h2>${s===3?'整片田都灌滿了':s?'過關，田裡有水了':out?'時間到了':'水還不夠'}</h2><div class="${s?'won':''}">${stars(s)}</div>
- <p>灌溉 ${g.wet} / ${g.c.length} 塊田（${p}%）${rec&&p?'，最佳紀錄':''}<br>${s===3?'一塊都沒漏掉。':s?`${s===1?'90%':'100%'} 可以拿到${s===1?'兩':'三'}顆星。`:`再多 ${need} 塊就能過關。`}</p>
+ if(s)$('burst').innerHTML=Array.from({length:8+s*6},(_,i)=>{const a=Math.random()*6.283,d=110+Math.random()*190;return`<img src="${i%3?T.dir+'drop':'art/star'}.webp" alt="" style="--x:${Math.cos(a)*d|0}px;--y:${Math.sin(a)*d-60|0}px;--r:${Math.random()*360|0}deg;--w:${i*.025}s">`}).join('');
+ sheet(`<img class="face" src="${T.dir}face.webp" alt=""><h2>${s===3?T.full:s?T.pass:out?'時間到了':T.liq+'還不夠'}</h2><div class="${s?'won':''}">${stars(s)}</div>
+ <p>${T.verb} ${g.wet} / ${g.c.length} 格（${p}%）${rec&&p?'，最佳紀錄':''}<br>${s===3?'一塊都沒漏掉。':s?`${s===1?'90%':'100%'} 可以拿到${s===1?'兩':'三'}顆星。`:`再多 ${need} 格就能過關。`}</p>
  <div class="row">${s&&g.i<4?'<button class="b main" data-a="next">下一關</button><button class="b" data-a="again">再玩一次</button>':'<button class="b main" data-a="again">再玩一次</button>'}<button class="b" data-a="home">回選關</button></div>`)},1100)}
 
 /* 頁面更新時接回原本的局 */
