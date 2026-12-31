@@ -124,7 +124,9 @@ function deal(w,h,gate,R=Math.random){
   if(!go.length){live.splice(k,1);continue}
   const [a,b,o,p]=go[R()*go.length|0],j=i+a+b*w;m[i]|=o;m[j]|=p;seen.add(j);live.push(j)}
  for(let i=0;i<m.length;i++)while(bits(m[i])<2)m[i]|=1<<(R()*4|0);
- return shuffle(m,R)}
+ shuffle(m,R);
+ // 控制開局：第一片一定接得上水門，而且盡量是三通或四通。只調換順序，不影響湊得出 100%
+ let k=m.findIndex(v=>v&1&&bits(v)>2);if(k<0)k=m.findIndex(v=>v&1);[m[0],m[k]]=[m[k],m[0]];return m}
 // 從水門出發算出每格的水流距離，damp 是水已經流到門口的空地
 function flow(c,w,h,gate){
  const d=Array(w*h).fill(-1),damp=new Set(),q=[];
