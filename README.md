@@ -5,6 +5,7 @@
 | 遊戲 | 目錄 | 說明 |
 | --- | --- | --- |
 | 引水開田 | [`paddy-pipes/`](paddy-pipes/) | 接好水管，讓湖水流進每一塊田 |
+| 夜市彈珠霸 | [`night-market-pinball/`](night-market-pinball/) | 彈珠塞圖案，按三下拉霸開獎 |
 
 ## 新增遊戲
 
