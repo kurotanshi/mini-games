@@ -5,19 +5,19 @@ const BASE=[0,0,0,1,1,2,2,3,3,4,4,5];                      // 每個轉輪原本
 export const FACES=BASE.length;
 export const TRIPLE=[10,10,10,15,15,25],PAIR=3;
 export const STALLS=[                                    // 六攤的目標分數
- {n:'香腸攤',goal:250},{n:'汽水攤',goal:600},{n:'燈籠攤',goal:1000},{n:'珍奶攤',goal:1500},{n:'糖葫蘆攤',goal:2000},{n:'廟口大攤',goal:2600}];
+ {n:'香腸攤',goal:600},{n:'汽水攤',goal:1500},{n:'燈籠攤',goal:2500},{n:'珍奶攤',goal:3600},{n:'糖葫蘆攤',goal:4800},{n:'廟口大攤',goal:6200}];
 export const ROUNDS=4,BALLS=3,LAMPS=6;
 export const POINTS=[10,20,30,50,30,10];                  // 六格的落袋分數，同一輪再進同一格變 2 倍、3 倍
-export const points=ps=>POINTS.map((v,i)=>v+ps.filter(p=>p==='cap').length*(i===2||i===3?5:0)+ps.filter(p=>p==='rubber').length*(i===0||i===5?10:0));
-export const PARTS={
- lantern:{i:0,n:'燈籠座',d:'撞到就多變一格|你塞最多的圖案'},
- cap:{i:1,n:'汽水瓶蓋',d:'中間兩格加 5 分|彈得又高又遠'},
- mochi:{i:2,n:'分身麻糬',d:'撞到變成兩顆|都能得分|也都能塞圖案'},
- magnet:{i:3,n:'磁鐵釘',d:'會吸引附近的|彈珠'},
- rubber:{i:4,n:'橡皮筋球',d:'最旁邊兩格|各加 10 分|超強反彈'}};
-// 塞圖案：同一種第一顆換 1 格、第二顆起各換 3 格，三個轉輪一起換
+export const points=()=>POINTS.slice();
+export const PARTS={                                      // d：卡片說明，s：裝上時的一句話
+ lantern:{i:0,n:'燈籠座',d:'撞到會點火|落袋時圖案|塞 2 份',s:'點火的彈珠，圖案塞 2 份'},
+ cap:{i:1,n:'汽水瓶蓋',d:'每撞一次|落袋多 20 分|最多加 60',s:'每撞一次，落袋多 20 分'},
+ mochi:{i:2,n:'分身麻糬',d:'撞到變兩顆|都能得分|都塞圖案',s:'撞到就變成兩顆'},
+ magnet:{i:3,n:'磁鐵釘',d:'每輪吸住一顆|直接甩進|最高分的格子',s:'每輪吸一顆，甩進最高分格'},
+ rubber:{i:4,n:'橡皮筋球',d:'塞住一個|最低分的格子|彈開再落一次',s:'塞住最低分格，彈開再落'}};
+// 塞圖案：同一種第一顆換 1 格、第二顆換 2 格、之後各換 1 格，三個轉輪一起換
 export function faces(loads){const f=BASE.slice(),cnt={};
- for(const s of loads){cnt[s]=(cnt[s]||0)+1;for(let k=0;k<[0,1,3,3][Math.min(3,cnt[s])];k++){
+ for(const s of loads){cnt[s]=(cnt[s]||0)+1;for(let k=0;k<[0,1,2,1][Math.min(3,cnt[s])];k++){
   let best=-1,bv=1e9;f.forEach((x,i)=>{if(x===s)return;const v=(loads.includes(x)?100:0)+(x===STAR?50:0)-f.filter(y=>y===x).length*5+i*.01;if(v<bv){bv=v;best=i}});
   if(best>=0)f[best]=s}}
  return f}

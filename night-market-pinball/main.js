@@ -1,7 +1,7 @@
 import*as T from'./lib/vendor.js';import{planck}from'./lib/vendor.js';
-import{makeTable,B,CELL,SOCK}from'./physics.js';import*as R from'./rules.js';
+import{makeTable,place,shotV,B,CELL,EXT,GRAV}from'./physics.js?v=2';import*as R from'./rules.js?v=2';
 import{tween,wait,tick,ease,lerp,particles}from'./fx.js';import{S,snd,preload,unlock,toggle,music,duck}from'./audio.js';
-import theme from'./themes/night-market/theme.js';
+import theme from'./themes/night-market/theme.js?v=2';
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],fmt=n=>Math.round(n).toLocaleString('en-US');
 const X=x=>x-512,Y=y=>912-y;                              // 檯面圖像素 → 世界座標
 const GOLD=[1,.74,.24],HOT=[1,.9,.6],FONT='"Noto Serif TC","Songti TC",serif';
@@ -12,7 +12,7 @@ const store=()=>{try{localStorage.ymdz_best=best;save?localStorage.ymdz_run=JSON
 const tex={},say=document.getElementById('say');
 async function loadAll(){let n=0;const all=theme.images.length+1;const up=()=>say.style.setProperty('--p',++n/all);
  await Promise.all([...theme.images.map(async k=>{const b=await(await fetch(theme.dir+k+'.webp')).blob();const im=new Image();im.src=URL.createObjectURL(b);await im.decode();const t=new T.Texture(im);t.colorSpace=T.SRGBColorSpace;t.minFilter=k==='sym'?T.LinearFilter:T.LinearMipmapLinearFilter;t.generateMipmaps=k!=='sym';t.anisotropy=2;t.needsUpdate=true;tex[k]=t;up()}),
-  Promise.race([Promise.all([700,900].map(w=>document.fonts.load(w+' 40px "Noto Serif TC"','0123456789,×/+% 　一三上下不中也亮以件任住何你個倍停傾全兩六再分到剩加動又反口可右各同吸圖塞多夜大奶始子射就左差市座廟引強彈往得從成拉按提搭撞擺攤放數斜新旁早星是最會格案機橡檯次水汽滑燈率玩珍珠球瓶用畫當發百的皮破磁等筋籠糖糬紀線繼續聲能腸葫蓋蘆裝變超身輪近送連進過遠選還邊都釘錄鐵開間關附零霸面音頭顆香馬高麻！，：'))),new Promise(r=>setTimeout(r,3500))]).catch(()=>{}).then(up)]);
+  Promise.race([Promise.all([700,900].map(w=>document.fonts.load(w+' 40px "Noto Serif TC"','0123456789,×/+% 　一三上下不亮以件任份低住何你個倍停傾全兩六再分到剩加動口可右同吸圖塞多夜大奶始子射就左差市座廟彈往得從成拉按接提搭撞擺攤放數斜新早星是時最會格案機橡檯次每水汽滑火燈率玩珍珠球瓶用甩畫當發百的皮直破磁等筋籠糖糬紀線繼續聲能腸落葫蓋蘆袋裝變身輪送連進過選還都釘錄鐵開關零霸面音頭顆香馬高麻點！，：'))),new Promise(r=>setTimeout(r,3500))]).catch(()=>{}).then(up)]);
  preload()}
 await loadAll();
 
@@ -23,7 +23,7 @@ let dpr=Math.min(devicePixelRatio||1,2);
 const fx=particles();
 const IM=k=>tex[k].image;
 function quad(w,h,uv){const g=new T.PlaneGeometry(w,h);if(uv){const a=g.attributes.uv;for(let i=0;i<4;i++)a.setXY(i,lerp(uv[0],uv[1],a.getX(i)),lerp(uv[2],uv[3],a.getY(i)))}return g}
-function plane(map,w,h,o={}){const m=new T.Mesh(quad(w,h,o.uv),new T.MeshBasicMaterial({map,color:o.color??0xffffff,transparent:!o.solid,opacity:o.op??1,depthTest:false,depthWrite:false,blending:o.add?T.AdditiveBlending:T.NormalBlending}));m.renderOrder=o.ro||0;m.position.set(o.x||0,o.y||0,o.z||0);(o.to||scene).add(m);return m}
+function plane(map,w,h,o={}){const m=new T.Mesh(quad(w,h,o.uv),new T.MeshBasicMaterial({map,color:o.color??0xffffff,transparent:!o.solid,opacity:o.op??1,depthTest:false,depthWrite:false,blending:o.add?T.AdditiveBlending:T.NormalBlending}));m.renderOrder=o.ro||0;m.position.set(o.x||0,o.y||0,o.z||0);(o.to||scene).add(m);if(o.to&&o.to.isField)m.layers.set(2);return m}
 const cell=(i,n=6)=>[i/n,(i+1)/n,0,1];
 function glowTex(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new T.CanvasTexture(c)}
 const GLOW=glowTex();
@@ -35,51 +35,57 @@ function txt(x,s,px,py,size,fill,o={}){x.font=`${o.w||900} ${size}px ${FONT}`;if
 {const im=IM('sym'),c=document.createElement('canvas'),h=im.height,x=c.getContext('2d');c.width=im.width;c.height=h;x.drawImage(im,0,0);const cx=h*(R.STAR+.5),y=h*.83,w=h*.62,t=h*.27;x.textBaseline='middle';
  x.fillStyle='#a3180e';x.strokeStyle='#ffd98a';x.lineWidth=h*.022;x.beginPath();x.roundRect(cx-w/2,y-t/2,w,t,t*.35);x.fill();x.stroke();txt(x,'百搭',cx,y+h*.008,h*.2,'#fff3d6');tex.sym.image=c;tex.sym.needsUpdate=true}
 const world=new T.Group();scene.add(world);              // 檯子整組，可以傾斜與縮放
-const street=plane(tex.street,1024,1824,{ro:0,z:-500,solid:true});
-const board=plane(tex.board,1024,1824,{ro:1,to:world});
+const field=new T.Group();field.isField=true;world.add(field);   // 會捲動的檯面；sc 是往下捲了多少
+let sc=0,camTo=null,camHold=0,topHold=0;
+const street=plane(tex.street,1024,1824,{ro:0,z:-500,solid:true});street.layers.set(1);
+plane(tex.field,1024,2836,{ro:1,to:field,y:Y(1594),solid:true});
+const board=plane(tex.board,1024,178,{ro:1,to:world,y:Y(89),uv:[0,1,1-178/1824,1]});
+plane(tex.board,1024,212,{ro:1,to:world,y:Y(1718),uv:[0,1,0,212/1824]});
+[[178,1],[1612,-1]].forEach(([y,d])=>{const m=label(1000,44,x=>{const g=x.createLinearGradient(0,d>0?0:44,0,d>0?44:0);g.addColorStop(0,'#1a0402b0');g.addColorStop(1,'#1a040200');x.fillStyle=g;x.fillRect(0,0,1000,44)},{ro:.5,to:world,y:Y(y+d*22)});m.redraw()});
 { // 檯面圖上緣的夜空淡出，和後面的街景接起來
  board.material.transparent=true;board.material.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <dithering_fragment>','gl_FragColor.a*=smoothstep(1.,.955,vMapUv.y);')}}
 // 金屬反射用的環境圖
 {const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#fff3d8');g.addColorStop(.22,'#c9a070');g.addColorStop(.45,'#6b5a5c');g.addColorStop(.55,'#3a2c30');g.addColorStop(.8,'#8c2a18');g.addColorStop(1,'#d8783a');x.fillStyle=g;x.fillRect(0,0,512,256);
  for(let i=0;i<26;i++){x.fillStyle=i%4?'#fff1c8':'#ffb35c';x.beginPath();x.ellipse(i*20+rand(0,8),56+30*Math.sin(i),7,9,0,0,7);x.fill()}
  const t=new T.CanvasTexture(c);t.mapping=T.EquirectangularReflectionMapping;t.colorSpace=T.SRGBColorSpace;const pm=new T.PMREMGenerator(gl);scene.environment=pm.fromEquirectangular(t).texture;pm.dispose();t.dispose()}
-const sun=new T.DirectionalLight(0xfff0d0,2.4);sun.position.set(-300,700,900);scene.add(sun);
+const sun=new T.DirectionalLight(0xfff0d0,2.4);sun.position.set(-300,700,900);sun.layers.enableAll();scene.add(sun);
 // 影子、釘子、彈珠都用一次繪製
-const M4=new T.Matrix4(),V3=(x,y,z)=>new T.Vector3(x,y,z),Q0=new T.Quaternion(),PINS=90,NB=40;
-const inst=(g,m,n,ro)=>{const o=new T.InstancedMesh(g,m,n);o.count=0;o.renderOrder=ro;o.frustumCulled=false;world.add(o);return o};
+const M4=new T.Matrix4(),V3=(x,y,z)=>new T.Vector3(x,y,z),Q0=new T.Quaternion(),PINS=110,NB=40;
+const inst=(g,m,n,ro)=>{const o=new T.InstancedMesh(g,m,n);o.count=0;o.renderOrder=ro;o.frustumCulled=false;o.layers.set(2);field.add(o);return o};
 const shMat=()=>new T.MeshBasicMaterial({map:GLOW,color:0,transparent:true,opacity:.62,depthTest:false,depthWrite:false});
-const pinSh=inst(new T.PlaneGeometry(60,40),shMat(),PINS,2),ballSh=inst(new T.PlaneGeometry(74,60),shMat(),NB,2);
+const pinSh=inst(new T.PlaneGeometry(60,40),shMat(),PINS,2),ballSh=inst(new T.PlaneGeometry(110,92),shMat(),NB,2);
 const lathe=new T.LatheGeometry([[0,0],[5.5,0],[5.5,20],[9.5,22],[11.5,27],[11,32],[7,37],[0,39]].map(p=>new T.Vector2(...p)),14);
 const pinMat=new T.MeshStandardMaterial({color:0xffc35a,metalness:1,roughness:.24,envMapIntensity:2.1,transparent:true,depthTest:false,depthWrite:false});
 const pinM=inst(lathe,pinMat,PINS,3);const pinQ=new T.Quaternion().setFromUnitVectors(V3(0,1,0),V3(0,.62,.78).normalize());
 const ballM=inst(new T.SphereGeometry(B.r+2,28,18),new T.MeshStandardMaterial({color:0xf4f7ff,metalness:1,roughness:.10,envMapIntensity:2.7,transparent:true,depthTest:false,depthWrite:false}),NB,5);
-world.add(fx.o);
+world.add(fx.o);const ff=particles();ff.o.layers.set(2);field.add(ff.o);   // fx 在畫面上，ff 跟著檯面捲動
 const col=new T.Color(),pinHot=new Float32Array(PINS);
 
 // ---- 零件 ----
 let partM=[];
-function setParts(list,drop=-1){partM.forEach(m=>{world.remove(m);world.remove(m.sh)});partM=list.map((p,i)=>{const sh=plane(GLOW,196,170,{ro:2,color:0,op:.65,to:world,x:X(p.x)+8,y:Y(p.y)-14}),m=plane(tex.parts,142,142,{uv:cell(R.PARTS[p.t].i),ro:4,to:world,x:X(p.x),y:Y(p.y),z:12});m.sh=sh;m.hit=0;if(i===drop){m.visible=sh.visible=false}return m})}
+function setParts(list,drop=-1){partM.forEach(m=>{field.remove(m);field.remove(m.sh)});partM=list.map((p,i)=>{const w=p.cell!=null?166:196,sh=plane(GLOW,w*1.4,w*1.2,{ro:2,color:0,op:.65,to:field,x:X(p.x)+8,y:Y(p.y)-14}),m=plane(tex.parts,w,w,{uv:cell(R.PARTS[p.t].i),ro:4,to:field,x:X(p.x),y:Y(p.y),z:12});m.sh=sh;m.hit=0;if(i===drop||p.off){m.visible=sh.visible=false}return m})}
 let table=null,parts=[];
-function newTable(drop=-1){parts=G.parts.map((t,i)=>({t,x:SOCK[i][0],y:SOCK[i][1]}));table=makeTable(planck,parts);setParts(parts,drop);
- table.pins.forEach((p,i)=>{pinSh.setMatrixAt(i,M4.makeTranslation(X(p[0])+6,Y(p[1])-9,1));pinM.setMatrixAt(i,M4.compose(V3(X(p[0]),Y(p[1])-9,2),pinQ,V3(1.3,1.2,1.3)));pinM.setColorAt(i,col.setRGB(1,1,1));pinHot[i]=0});
+function newTable(drop=-1){parts=place(G.parts,R.POINTS);table=makeTable(planck,parts,R.POINTS.indexOf(Math.max(...R.POINTS)));setParts(parts,drop);
+ table.pins.forEach((p,i)=>{pinSh.setMatrixAt(i,M4.makeTranslation(X(p[0])+6,Y(p[1])-9,1));pinM.setMatrixAt(i,M4.compose(V3(X(p[0]),Y(p[1])-9,2),pinQ,V3(1.6,1.45,1.6)));pinM.setColorAt(i,col.setRGB(1,1,1));pinHot[i]=0});
  pinSh.count=pinM.count=table.pins.length;pinSh.instanceMatrix.needsUpdate=pinM.instanceMatrix.needsUpdate=pinM.instanceColor.needsUpdate=true}
 
 // ---- 底下的圖案格 ----
 const tiles=[];let offset=0;const vis=k=>R.STRIP[(offset+k)%R.STRIP.length];
-const cellGlow=CELL.map(x=>plane(GLOW,230,330,{ro:2,add:true,color:0xff8420,op:0,to:world,x:X(x),y:Y(1478)}));
-const beams=CELL.map(x=>plane(GLOW,150,1500,{ro:4,add:true,color:0xff9a2a,op:0,to:world,x:X(x),y:Y(1300)}));
+const cellGlow=CELL.map(x=>plane(GLOW,230,330,{ro:2,add:true,color:0xff8420,op:0,to:field,x:X(x),y:Y(1478+EXT)}));
+const beams=CELL.map(x=>plane(GLOW,150,1500,{ro:4,add:true,color:0xff9a2a,op:0,to:field,x:X(x),y:Y(1300+EXT)}));
 const strings=[-1,1].flatMap(d=>[...Array(9)].map((_,i)=>{const m=plane(GLOW,150,150,{ro:7,add:true,color:[0xffb347,0xff6a4a,0x4fe0cf][i%3],op:0,to:world,x:d*(488-(i%2)*14),y:Y(250+i*140)});m.i=i+(d>0?1:0);return m}));
-const TY=Y(1462);
+const TY=Y(1462+EXT);
 let pts=[0,0,0,0,0,0],cellN=[0,0,0,0,0,0];               // 每格分數、這一輪進了幾顆
-const ptsL=CELL.map(x=>label(130,58,(c,n,m,top)=>{c.fillStyle=top?'#ffc94d':'#5a1410';c.beginPath();c.roundRect(9,5,112,48,24);c.fill();c.lineWidth=4;c.strokeStyle=top?'#a3180e':'#d9a040';c.stroke();txt(c,String(n*m),65,31,38,top?'#8c120a':m>1?'#ffc94d':theme.cream,{max:92})},{ro:4,to:world,x:X(x),y:Y(1558),z:5}));
-function drawPts(k){const top=Math.max(...pts);(k==null?[0,1,2,3,4,5]:[k]).forEach(i=>{ptsL[i].redraw(pts[i],cellN[i]+1,pts[i]===top);if(cellN[i])tween(.4,q=>ptsL[i].scale.setScalar(1+.45*Math.sin(Math.PI*q)),ease.lin)})}
+const ptsL=CELL.map(x=>label(130,58,(c,n,m,top)=>{c.fillStyle=top?'#ffc94d':'#5a1410';c.beginPath();c.roundRect(9,5,112,48,24);c.fill();c.lineWidth=4;c.strokeStyle=top?'#a3180e':'#d9a040';c.stroke();txt(c,String(n*m),65,31,38,top?'#8c120a':m>1?'#ffc94d':theme.cream,{max:92})},{ro:4,to:field,x:X(x),y:Y(1558+EXT),z:5}));
+function drawPts(k){stripD=true;const top=Math.max(...pts);(k==null?[0,1,2,3,4,5]:[k]).forEach(i=>{ptsL[i].redraw(pts[i],cellN[i]+1,pts[i]===top);if(cellN[i])tween(.4,q=>ptsL[i].scale.setScalar(1+.45*Math.sin(Math.PI*q)),ease.lin)})}
 function resetPts(){pts=R.points(G.parts);cellN=[0,0,0,0,0,0];drawPts()}
-function mkTile(k,s){const m=plane(tex.sym,136,136,{uv:cell(s),ro:3,to:world,x:X(CELL[k]),y:TY,z:3});m.s=s;return m}
-function resetTiles(){tiles.splice(0).forEach(m=>world.remove(m));for(let k=0;k<6;k++)tiles.push(mkTile(k,vis(k)))}
-function shift(){offset=(offset+1)%R.STRIP.length;const a=tiles.shift();tween(.24,k=>{a.scale.setScalar(1-k);a.position.x=X(CELL[0])-60*k},ease.in).then(()=>world.remove(a));
+function mkTile(k,s){const m=plane(tex.sym,136,136,{uv:cell(s),ro:3,to:field,x:X(CELL[k]),y:TY,z:3});m.s=s;return m}
+// 看不到落袋格時，底部用一條小預覽顯示圖案和分數
+const strip=label(904,112,x=>{x.fillStyle='#2a0705e8';x.strokeStyle='#d9a040';x.lineWidth=4;x.beginPath();x.roundRect(4,4,896,104,22);x.fill();x.stroke();const im=IM('sym'),h=im.height,top=Math.max(...pts);CELL.forEach((c,k)=>{const cx=(c-26)*904/910;if(tiles[k])x.drawImage(im,tiles[k].s*h,0,h,h,cx-68,20,72,72);txt(x,String(pts[k]*(cellN[k]+1)),cx+36,58,36,pts[k]===top?theme.gold:theme.cream,{max:62});if(k){x.fillStyle='#d9a04066';x.fillRect((CELL[k-1]+c)/2*904/910-27,22,2,68)}})},{ro:4.5,to:world,x:X(481),y:Y(1545),z:20});let stripD=true;
+function resetTiles(){stripD=true;tiles.splice(0).forEach(m=>field.remove(m));for(let k=0;k<6;k++)tiles.push(mkTile(k,vis(k)))}
+function shift(){stripD=true;offset=(offset+1)%R.STRIP.length;const a=tiles.shift();tween(.24,k=>{a.scale.setScalar(1-k);a.position.x=X(CELL[0])-60*k},ease.in).then(()=>field.remove(a));
  tiles.forEach((m,i)=>{const x0=m.position.x,x1=X(CELL[i]);tween(.42,k=>{m.position.x=lerp(x0,x1,k);m.position.y=TY+Math.sin(Math.PI*k)*34},ease.io)});
  const n=mkTile(5,vis(5));tiles.push(n);n.scale.setScalar(0);tween(.4,k=>n.scale.setScalar(k),ease.back)}
-function retile(k,s){const o=tiles[k],i=(offset+k)%R.STRIP.length;if(o.s===s)return;const n=mkTile(k,s);tiles[k]=n;n.scale.setScalar(0);tween(.18,q=>o.scale.setScalar(1-q)).then(()=>world.remove(o));tween(.4,q=>n.scale.setScalar(q),ease.back);cellGlow[k].hot=1}
 
 // ---- 轉輪：圓筒投影和動態模糊都在著色器裡，大小兩組共用 ----
 function reelMesh(w,h,ang,step,ro,to,x,y){const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.ShaderMaterial({depthTest:false,depthWrite:false,transparent:true,
@@ -120,7 +126,7 @@ const hud=label(1024,104,(x,s)=>{const im=IM('button'),W=im.width,H=im.height,c=
  txt(x,fmt(s),528,40,40,theme.gold,{al:'right'});txt(x,' / '+fmt(goal()),528,41,31,theme.cream,{al:'left',w:700});
  txt(x,`剩 ${G.left} 輪`,872,52,36,theme.cream)},{ro:7,to:world,y:Y(48),z:6,q:1.6});
 const plate=label(300,110,(x,a,m,hot)=>{if(m==null)txt(x,fmt(a),150,56,66,theme.ink);else{txt(x,fmt(a),104,56,64,theme.ink,{max:140});txt(x,'×',190,56,42,theme.ink);txt(x,m,246,56,64,hot?'#c8170d':theme.ink,{max:80})}},{ro:4,to:world,x:X(534),y:Y(1713),z:2});
-const spare=[0,1,2].map(i=>{const o=new T.Mesh(ballM.geometry,ballM.material);o.renderOrder=4;o.position.set(X(88+i*54),Y(1716),18);world.add(o);return o});
+const spare=[0,1,2].map(i=>{const o=new T.Mesh(ballM.geometry,ballM.material);o.renderOrder=4;o.scale.setScalar(.72);o.position.set(X(82+i*60),Y(1716),18);world.add(o);return o});
 const KX=880,KY=1712;                                     // 發射拉桿：銅座、彈簧、紅球
 const knobSh=plane(GLOW,460,600,{ro:3,color:0,op:.6,to:world,x:X(KX),y:Y(1835)});
 {const m=label(292,372,x=>{x.beginPath();x.roundRect(1,1,290,370,145);x.clip();const b=IM('board'),x0=839,y0=1639;x.drawImage(b,x0,y0,156,78,0,0,292,146);x.drawImage(b,x0,1715,156,3,0,145,292,82);x.drawImage(b,x0,1717,156,78,0,226,292,146)},{ro:4,to:world,x:X(KX),y:Y(1811),z:4});m.redraw()}
@@ -138,10 +144,11 @@ function drawSpin(){const wait=tapCb?.5+.5*Math.sin(clock*6):0;spinCap.scale.set
 const spinIn=()=>{press=0;spinB.visible=true;return tween(.42,k=>spinB.scale.setScalar(Math.max(.001,k)),ease.back)};
 const spinOut=()=>tween(.26,k=>spinB.scale.setScalar(Math.max(.001,1-k)),ease.in).then(()=>spinB.visible=false);
 const spring=label(60,220,x=>{for(let i=0;i<12;i++){const g=x.createLinearGradient(8,0,52,0);g.addColorStop(0,'#3d2a20');g.addColorStop(.4,'#fff0d0');g.addColorStop(1,'#4a3020');x.strokeStyle=g;x.lineWidth=9;x.beginPath();x.moveTo(8,i*18+6);x.lineTo(52,i*18+16);x.stroke()}},{ro:6,to:world,x:X(917)});spring.redraw();
-const laneBall=new T.Mesh(ballM.geometry,ballM.material);laneBall.renderOrder=6;world.add(laneBall);laneBall.visible=false;
+const laneBall=new T.Mesh(ballM.geometry,ballM.material);laneBall.renderOrder=6;laneBall.scale.setScalar(.8);world.add(laneBall);laneBall.visible=false;
 const arrow=label(120,170,x=>{x.fillStyle=theme.gold;x.strokeStyle='#5a1410';x.lineWidth=9;x.lineJoin='round';x.beginPath();x.moveTo(42,10);x.lineTo(78,10);x.lineTo(78,92);x.lineTo(108,92);x.lineTo(60,152);x.lineTo(12,92);x.lineTo(42,92);x.closePath();x.stroke();x.fill()},{ro:14,to:world,x:X(917),y:Y(1560),op:0});arrow.redraw();
-const tip=label(760,120,(x,s)=>{x.drawImage(IM('plate'),70,4,620,112);txt(x,s,380,60,36,theme.ink,{max:395})},{ro:14,to:world,op:0});
-const aimDots=[...Array(9)].map(()=>plane(GLOW,34,34,{ro:6,add:true,color:0xffe0a0,op:0,to:world}));
+const tip=label(760,120,(x,s)=>{x.drawImage(IM('plate'),70,4,620,112);txt(x,s,380,60,38,theme.ink,{max:400})},{ro:14,to:world,op:0});
+const plusL=[...Array(4)].map(()=>label(110,56,(x,v)=>txt(x,'+'+v,55,29,40,theme.gold,{st:'#5a1410',sw:10}),{ro:6.5,to:field}));
+const aimDots=[...Array(9)].map(()=>plane(GLOW,34,34,{ro:6,add:true,color:0xffe0a0,op:0,to:field}));
 
 // ---- 遮罩：聚光、停電、閃光 ----
 const over=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{a:{value:0},c:{value:new T.Color(.02,.03,.07)},h:{value:new T.Vector2()},r:{value:0}},
@@ -150,7 +157,7 @@ const over=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({transparent
 const flash=plane(null,1,1,{ro:20,add:true,op:0,z:300,color:0xffe2a8});
 const blast=(a,d=.5,c=0xffe2a8)=>{flash.material.color.set(c);tween(d,k=>flash.material.opacity=(calm?a*.35:a)*(1-k),ease.out)};
 const rings=[...Array(5)].map(()=>{const m=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,blending:T.AdditiveBlending,uniforms:{k:{value:1},c:{value:new T.Color(1,.75,.35)}},vertexShader:'varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform float k;uniform vec3 c;void main(){float d=length(v);float w=mix(.3,.06,k);float a=smoothstep(w,0.,abs(d-k*.92))*(1.-k);gl_FragColor=vec4(c*a*1.6,a);}'}));m.renderOrder=14;m.visible=false;world.add(m);return m});let ri=0;
-function ring(x,y,r,d=.6){const m=rings[ri++%rings.length];m.visible=true;m.position.set(x,y,20);m.scale.setScalar(r);tween(d,k=>m.material.uniforms.k.value=k,ease.out).then(()=>m.visible=false)}
+function ring(x,y,r,d=.6,fd=0){const m=rings[ri++%rings.length];(fd?field:world).add(m);m.layers.set(fd?2:0);m.visible=true;m.position.set(x,y,20);m.scale.setScalar(r);tween(d,k=>m.material.uniforms.k.value=k,ease.out).then(()=>m.visible=false)}
 const words={};for(const k of['w-triple','w-fever','w-reach','w-clear','w-over']){const i=IM(k),big=k==='w-triple'||k==='w-fever',w=big?900:620;words[k]=plane(tex[k],w,w*i.height/i.width,{ro:15,op:0,z:120});words[k].visible=false}
 let shake=0;
 async function slam(k,y,hold=.8,o={}){const m=words[k];m.visible=true;m.position.set(o.x||0,y,120);S.slam();await tween(.2,q=>{m.scale.setScalar(lerp(o.from||2.6,1,q));m.material.opacity=Math.min(1,q*1.6)},ease.in);shake=o.shake??22;ring(0,y,700,.55);fx.burst(0,y,26,900,[GOLD,HOT],{k:1,s:46,g:0,d:2.4});tween(.35,q=>m.scale.setScalar(1+Math.sin(q*9)*.06*(1-q)),ease.lin);
@@ -183,29 +190,31 @@ const keep=()=>{save={stall:G.stall,left:G.left,score:G.score,total:G.total,lamp
 function addBase(n){base+=n;plate.redraw(base,mult);plate.pop=1}
 function spares(n){spare.forEach((o,i)=>o.visible=i<n)}
 
+const FXT={lit:['點火！','塞 2 份'],split:['分身！','變兩顆'],hold:['吸住！','甩進高分格'],bounce:['彈開！','再落一次']};
 function onHit(e){const b=e.ball;
- if(e.k==='pin'){pinHot[e.i]=1;const[x,y]=table.pins[e.i];fx.add(X(x),Y(y)+12,20,0,0,.28,90,GOLD,.8);if(fever){if(Math.random()<.5)fx.burst(X(x),Y(y)+12,2,420,GOLD,{s:22,k:1,l:.35})}else b.hits++;S.pin(fever?6+(fever.n++>>2)%11:b.hits,Math.min(1,.4+e.v/9))}
- else if(e.k==='part'){const m=partM[e.i],p=parts[e.i];m.hit=1;ring(X(p.x),Y(p.y),120,.4);fx.burst(X(p.x),Y(p.y),8,520,[GOLD,HOT],{k:1,s:34,l:.45});S.part();if(!fever||fever.n%3===0)shake=Math.max(shake,5);
-  if(!fever){if(e.t==='lantern'&&!b.lit){b.lit=1;const w=loads.length?loads.slice().sort((a,c)=>loads.filter(q=>q===c).length-loads.filter(q=>q===a).length)[0]:vis(Math.random()*5|0),c=[0,1,2,3,4,5].filter(k=>tiles[k].s!==w);if(c.length)retile(pick(c),w)}
-   if(e.t==='mochi'&&!b.sp){b.sp=1;b.split=1}}}
- else if(e.k==='land'){b.dead=1;const k=e.cell;cellGlow[k].hot=1;
-  if(fever){const h=fever.hot.includes(k),v=pts[k]*(h?2:1);feverAdd(v,b);if(h){popup(k,'+'+v);fx.burst(X(b.x),Y(1420),7,700,[GOLD,HOT],{k:1,s:36,up:500,l:.5})}if(fever.n%2)S.pin(8+k)}
-  else{const s=tiles[k].s,c=++cellN[k],v=pts[k]*c,top=pts[k]===Math.max(...pts);addBase(v);S.land();popup(k,'+'+v,c>1?c+' 倍':'');drawPts(k);
-   if(top||c>1){S.pair();shake=Math.max(shake,top?20:12);ring(X(CELL[k]),Y(1470),top?420:280,.6);fx.burst(X(CELL[k]),Y(1430),top?50:24,1100,[GOLD,HOT],{k:1,s:44,up:700,l:.8});if(top)blast(.35,.4)}fx.burst(X(CELL[k]),Y(1430),12,560,[GOLD,HOT],{k:1,s:34,up:320});const m=tiles[k];tween(.35,q=>m.scale.setScalar(1+.35*Math.sin(Math.PI*q)),ease.lin);loadSym(s,k);if(s===R.STAR&&!starTold){starTold=true;hint('星星是百搭，可當任何圖案',Y(1290),false);wait(3.2).then(()=>tip.fade=0)}if(!b.clone){moving++;shiftQ=shiftQ.then(()=>wait(.2)).then(()=>{shift();return wait(.42)}).then(()=>{moving--})}}}}
-let starTold=false,pend=0,shiftQ=Promise.resolve();
-const popup=(k,a,b)=>{const m=label(260,170,x=>{txt(x,a,130,60,84,theme.gold,{st:'#5a1410',sw:16,max:240});if(b)txt(x,b,130,132,46,'#fff',{st:'#c8170d',sw:12})},{ro:15,to:world,z:60,x:X(CELL[k])});m.redraw();tween(.95,q=>{m.position.y=Y(1400)+110*Math.min(1,q*2.2);m.scale.setScalar(q<.15?.5+q*4.6:1.19-.19*Math.min(1,(q-.15)*4));m.material.opacity=Math.min(1,(1-q)*4)},ease.lin).then(()=>{world.remove(m);m.material.map.dispose();m.material.dispose()})};
-function loadSym(s,k){pend++;const m=plane(tex.sym,118,118,{uv:cell(s),ro:14,to:world,z:40}),x0=X(CELL[k]),x1=X(497),y1=Y(140);
- tween(.62,q=>{m.position.set(lerp(x0,x1,q)+Math.sin(Math.PI*q)*(x0<0?-110:110),lerp(TY,y1,q),40);m.scale.setScalar(lerp(1.15,.42,q));if(Math.random()<.6)fx.add(m.position.x,m.position.y,30,0,0,.35,60,GOLD,.6)},ease.io).then(()=>{world.remove(m);loads.push(s);pend--;setFaces(R.faces(loads));S.load(loads.length);minis.forEach((r,i)=>r.v+=9+i*2);fx.burst(x1,y1,14,480,[GOLD,HOT],{k:1,s:30});const a=mini.odds||odds([]),z=odds(loads);mini.odds=z;tween(.45,q=>{oddsL.redraw(lerp(a,z,q));oddsL.scale.setScalar(1+.16*Math.sin(Math.PI*q))},ease.lin)})}
+ if(e.k==='pin'){pinHot[e.i]=1;const[x,y]=table.pins[e.i];ff.add(X(x),Y(y)+12,20,0,0,.28,110,GOLD,.8);if(fever){if(Math.random()<.5)ff.burst(X(x),Y(y)+12,2,420,GOLD,{s:22,k:1,l:.35})}else b.hits++;S.pin(fever?6+(fever.n++>>2)%11:b.hits,Math.min(1,.4+e.v/9))}
+ else if(e.k==='throw'){S.launch(1);partM.forEach((m,i)=>{if(parts[i].t==='magnet'&&parts[i].used)m.hit=1});ff.burst(X(b.x),Y(b.y),20,900,[GOLD,HOT],{k:1,s:40})}
+ else if(e.k==='part'){const m=partM[e.i],p=parts[e.i];m.hit=1;ring(X(p.x),Y(p.y),e.fx?230:150,.45,1);ff.burst(X(p.x),Y(p.y),e.fx?22:8,e.fx?900:520,[GOLD,HOT],{k:1,s:38,l:.5});S.part();if(!fever||fever.n%3===0)shake=Math.max(shake,e.fx?9:5);
+  if(e.fx&&!fever){S.lamp(e.fx==='plus'?b.plus/20:3);const t=e.fx==='plus'?['+20','落袋多 '+b.plus+' 分']:FXT[e.fx];popAt(X(p.x),Y(p.y)+(p.cell!=null?150:60),t[0],t[1])}}
+ else if(e.k==='land'){b.dead=1;camHold=.42;const k=e.cell;cellGlow[k].hot=1;
+  if(fever){const h=fever.hot.includes(k),v=pts[k]*(h?2:1);feverAdd(v,b);if(h){popup(k,'+'+v);ff.burst(X(b.x),Y(1420+EXT),7,700,[GOLD,HOT],{k:1,s:36,up:500,l:.5})}if(fever.n%2)S.pin(8+k)}
+  else{const s=tiles[k].s,c=++cellN[k],v=pts[k]*c+b.plus,top=pts[k]===Math.max(...pts);addBase(v);S.land();popup(k,'+'+v,c>1?c+' 倍':b.plus?'瓶蓋 +'+b.plus:'');drawPts(k);
+   if(top||c>1){S.pair();shake=Math.max(shake,top?20:12);ring(X(CELL[k]),Y(1470+EXT),top?420:280,.6,1);ff.burst(X(CELL[k]),Y(1430+EXT),top?50:24,1100,[GOLD,HOT],{k:1,s:44,up:700,l:.8});if(top)blast(.35,.4)}ff.burst(X(CELL[k]),Y(1430+EXT),12,560,[GOLD,HOT],{k:1,s:34,up:320});const m=tiles[k];tween(.35,q=>m.scale.setScalar(1+.35*Math.sin(Math.PI*q)),ease.lin);loadSym(s,k);if(b.lit){pend++;wait(.22).then(()=>{pend--;loadSym(s,k)})}if(s===R.STAR&&!starTold){starTold=starHint=true;hint('星星是百搭，可當任何圖案',Y(1290),false);wait(3.2).then(()=>{tip.fade=0;starHint=false})}if(!b.clone){moving++;shiftQ=shiftQ.then(()=>wait(.2)).then(()=>{shift();return wait(.42)}).then(()=>{moving--})}}}}
+let starHint=false,starTold=false,pend=0,shiftQ=Promise.resolve();
+const popAt=(x0,y0,a,b)=>{const m=label(420,180,x=>{txt(x,a,210,62,88,theme.gold,{st:'#5a1410',sw:18,max:380});if(b)txt(x,b,210,138,48,'#fff',{st:'#c8170d',sw:13,max:400})},{ro:15,to:field,z:60,x:Math.max(-300,Math.min(230,x0))});m.redraw();tween(1.05,q=>{m.position.y=y0+100*Math.min(1,q*2.2);m.scale.setScalar(q<.15?.5+q*4.6:1.19-.19*Math.min(1,(q-.15)*4));m.material.opacity=Math.min(1,(1-q)*4)},ease.lin).then(()=>{field.remove(m);m.material.map.dispose();m.material.dispose()})};
+const popup=(k,a,b)=>popAt(X(CELL[k]),Y(1400+EXT),a,b);
+function loadSym(s,k){pend++;const m=plane(tex.sym,118,118,{uv:cell(s),ro:14,to:world,z:40}),x0=X(CELL[k]),x1=X(497),y1=Y(140),s0=sc;
+ tween(.62,q=>{m.position.set(lerp(x0,x1,q)+Math.sin(Math.PI*q)*(x0<0?-110:110),lerp(TY+s0,y1,q),40);m.scale.setScalar(lerp(1.15,.42,q));if(Math.random()<.6)fx.add(m.position.x,m.position.y,30,0,0,.35,60,GOLD,.6)},ease.io).then(()=>{world.remove(m);loads.push(s);pend--;setFaces(R.faces(loads));S.load(loads.length);minis.forEach((r,i)=>r.v+=9+i*2);fx.burst(x1,y1,14,480,[GOLD,HOT],{k:1,s:30});const a=mini.odds||odds([]),z=odds(loads);mini.odds=z;tween(.45,q=>{oddsL.redraw(lerp(a,z,q));oddsL.scale.setScalar(1+.16*Math.sin(Math.PI*q))},ease.lin)})}
 
 // ---- 射一顆 ----
 async function launch(p){G.phase='fly';shots++;spares(R.BALLS-shots);pull=0;S.launch(p);laneBall.visible=true;tip.fade=arrow.fade=0;
- const path=[[978,1610],[978,420],[966,320],[925,250],[858,222]];
+ const path=[[978,1610],[978,420],[966,320],[925,262],[B.sx,B.sy]];
  await tween(lerp(.34,.22,p),k=>{let q,a,b;if(k<.72){q=k/.72;a=path[0];b=path[1]}else{const j=(k-.72)/.28*3,i=Math.min(2,j|0);q=j-i;a=path[1+i];b=path[2+i]}laneBall.position.set(X(lerp(a[0],b[0],q)),Y(lerp(a[1],b[1],q)),20);fx.add(laneBall.position.x,laneBall.position.y,18,0,0,.25,46,HOT,.5)},ease.lin);
- laneBall.visible=false;table.shoot(p,{hits:0})}
+ laneBall.visible=false;topHold=shots<R.BALLS?.75:0;table.shoot(p,{hits:0})}
 // 三顆都射完後，等檯面清空、圖案帶移完
 async function settle(){while(table.balls.length>1)await wait(.03);
  const b=table.balls[0];let on=false;const top=Math.max(...pts),want=[0,1,2,3,4,5].filter(k=>pts[k]===top||cellN[k]);
- while(table.balls.length){if(!on&&b&&!b.dead&&b.y>1190&&want.some(k=>Math.abs(b.x-CELL[k])<100)){on=true;S.riser(1.1);duck(.35);tween(.22,k=>{timeScale=lerp(1,.3,k);camPush=.10*k;camY=Y(1400)*.10*k;over.material.uniforms.a.value=.5*k;over.material.uniforms.r.value=520})}await wait(.02)}
+ while(table.balls.length){if(!on&&b&&!b.dead&&b.y>1190+EXT&&want.some(k=>Math.abs(b.x-CELL[k])<100)){on=true;S.riser(1.1);duck(.35);tween(.22,k=>{timeScale=lerp(1,.3,k);camPush=.10*k;camY=Y(1400)*.10*k;over.material.uniforms.a.value=.5*k;over.material.uniforms.r.value=520})}await wait(.02)}
  if(on){await wait(.45);duck(1,.4);tween(.35,k=>{camPush=.10*(1-k);camY=Y(1400)*.10*(1-k);over.material.uniforms.a.value=.5*(1-k)}).then(()=>over.material.uniforms.r.value=0);timeScale=1;await wait(.36)}
  while(moving)await wait(.03);await wait(.1)}
 function askPull(){return new Promise(r=>{G.phase='aim';laneBall.visible=true;spares(R.BALLS-shots-1);laneBall.position.set(X(978),Y(1610),20);leverCb=p=>{leverCb=null;r(p)}})}
@@ -270,13 +279,13 @@ async function runFever(dbl){G.phase='fever';tip.fade=arrow.fade=0;music(null,.0
  slam('w-fever',Y(980),.85,{from:.2,shake:20});
  const y=unit.position.y;await tween(.75,k=>{unit.position.y=lerp(y,Y(300),k);unit.scale.setScalar(lerp(.84,.5,k))},ease.soft);
  // 4 傾瀉
- const hot=[...Array(6).keys()].sort(()=>Math.random()-.5).slice(0,2);fever={sum:0,n:0,hot,pop:0,t:0,dirty:true};hint('左右滑動，傾斜檯面',Y(1230),false);wait(2.4).then(()=>tip.fade=0);
- for(let i=0;i<30;i++){if(table.balls.length<NB-2){const x=pick(RW),q=((x[0]+x[1])/2-576)*.5+512+rand(-34,34);table.add(q,452,rand(-3,3),rand(1,4),{ghost:1});fx.burst(X(q),Y(450),3,300,GOLD,{s:30,l:.3});unit.kick=1}
+ const hot=[...Array(6).keys()].sort(()=>Math.random()-.5).slice(0,2);cellN=[0,0,0,0,0,0];drawPts();fever={cam:0,sum:0,n:0,hot,pop:0,t:0,dirty:true};hint('左右滑動，傾斜檯面',Y(1230),false);wait(2.4).then(()=>tip.fade=0);
+ for(let i=0;i<30;i++){if(table.balls.length<NB-2){const x=pick(RW),q=((x[0]+x[1])/2-576)*.5+512+rand(-34,34);table.add(q,452,rand(-3,3),rand(1,4),{ghost:1});ff.burst(X(q),Y(450),3,300,GOLD,{s:30,l:.3});unit.kick=1}
   if(i===14){const n=[...Array(6).keys()].filter(k=>!fever.hot.includes(k)).sort(()=>Math.random()-.5).slice(0,2);fever.hot=n}
   await wait(.12)}
  while(table.balls.length>1)await wait(.05);
  // 5 最後一顆慢動作
- if(table.balls.length){const b=table.balls[0];while(!b.dead&&b.y<1120)await wait(.02);if(!b.dead){tween(.25,k=>timeScale=lerp(1,.28,k));duck(.3);while(table.balls.length)await wait(.02)}tween(.3,k=>timeScale=lerp(.28,1,k))}
+ if(table.balls.length){const b=table.balls[0];while(!b.dead&&b.y<1120+EXT)await wait(.02);if(!b.dead){tween(.25,k=>timeScale=lerp(1,.28,k));duck(.3);while(table.balls.length)await wait(.02)}tween(.3,k=>timeScale=lerp(.28,1,k))}
  timeScale=1;tilt=0;const sum=fever.sum*(dbl?2:1);fever=null;plate.redraw(0,1);
  // 6 結算
  S.boom();blast(.6,.5);tween(.4,k=>L.a.value=lerp(.06,.55,k));signT.redraw('大放送',0,dbl?'三顆星星，加倍！':'');let live=true;(async()=>{for(let i=0;i<9&&live;i++){const x=rand(-380,380),yy=Y(rand(120,520)),c=pick(theme.confetti);S.pop();fx.burst(x,yy,34,900,[c,HOT],{k:1,s:52,g:-320,l:1.1,d:1.6});ring(x,yy,260,.5);await wait(rand(.16,.34))}})();
@@ -286,25 +295,25 @@ async function runFever(dbl){G.phase='fever';tip.fade=arrow.fade=0;music(null,.0
 
 // ---- 一攤、換攤 ----
 async function playStall(){while(G.left>0&&G.score<goal()){
-  keep();base=0;mult=1;loads=[];resetPts();shots=0;mini.odds=odds([]);setFaces(R.faces([]));oddsL.redraw(mini.odds);plate.redraw(0,1);hud.redraw(G.score);spares(3);G.left--;hud.redraw(G.score);
+  keep();parts.forEach(p=>p.used=0);base=0;mult=1;loads=[];resetPts();shots=0;mini.odds=odds([]);setFaces(R.faces([]));oddsL.redraw(mini.odds);plate.redraw(0,1);hud.redraw(G.score);spares(3);G.left--;hud.redraw(G.score);
   for(let i=0;i<R.BALLS;i++){if(G.stall===0&&G.left===3)hint(['按住畫面往下拉，放開就發射','不用等，馬上可以射下一顆','再進同一格，分數加倍'][i],Y(1290),i===0);
    const p=await askPull();await launch(p)}
   await settle();
   const j=await slot();if(j.fever||G.lamps>=R.LAMPS)await runFever(j.fever);else await unitOut();plate.redraw(0,1)}
  return G.score>=goal()}
 async function toPick(){G.phase='menu';for(let i=0;i<4;i++)wait(i*.12).then(()=>fx.burst(rand(-350,350),Y(500),40,1500,theme.confetti,{k:2,s:26,up:700,l:1.8,d:1.1}));S.triple();blast(.5);await slam('w-clear',Y(760),.9);
- const left=G.left,kinds=Object.keys(R.PARTS).sort(()=>Math.random()-.5).slice(0,3);G.stall++;G.left=R.ROUNDS;G.score=0;
+ const left=G.left,kinds=Object.keys(R.PARTS).filter(k=>k!=='rubber'||G.parts.filter(p=>p==='rubber').length<2).sort(()=>Math.random()-.5).slice(0,3);G.stall++;G.left=R.ROUNDS;G.score=0;
  await curtain(true);for(let i=0;i<left&&G.lamps<R.LAMPS-1;i++){lamps[G.lamps++].k=1}
  signT.redraw('選一個零件',null,left?`提早過關，多亮 ${left} 顆燈`:'裝到你的檯子上');signG.scale.setScalar(.82);signIn(520);await wait(.3);
  const cards=kinds.map((t,i)=>{const p=R.PARTS[t],g=new T.Group(),W=310,H=481;g.position.set((i-1)*326,-1500,160);scene.add(g);plane(tex.card,W,H,{ro:18,to:g});plane(tex.parts,190,190,{uv:cell(p.i),ro:19,to:g,y:118});
-  const l=label(W,H,x=>{txt(x,p.n,W/2,H*.772,34,theme.ink,{max:190});x.font=`700 27px ${FONT}`;x.fillStyle='#4a1a10';const a=p.d.split('|');a.forEach((q,n)=>x.fillText(q,W/2,H*.495+n*35))},{ro:19,to:g});l.redraw();wait(i*.09).then(()=>{S.whoosh();tween(.55,k=>{g.position.y=lerp(-1500,-190,k);g.rotation.z=(1-k)*(i-1)*-.5},ease.soft)});return{g,t,W,H}});
+  const l=label(W,H,x=>{txt(x,p.n,W/2,H*.772,34,theme.ink,{max:190});x.font=`900 32px ${FONT}`;x.fillStyle='#4a1a10';const a=p.d.split('|');a.forEach((q,n)=>x.fillText(q,W/2,H*.49+n*40))},{ro:19,to:g});l.redraw();wait(i*.09).then(()=>{S.whoosh();tween(.55,k=>{g.position.y=lerp(-1500,-190,k);g.rotation.z=(1-k)*(i-1)*-.5},ease.soft)});return{g,t,W,H}});
  await wait(.75);const c=await new Promise(r=>cards.forEach(c=>{c.b={x:c.g.position.x,y:-190,w:c.W,h:c.H,fn:()=>{cards.forEach(q=>buttons.splice(buttons.indexOf(q.b),1));r(c)}};buttons.push(c.b)}));
  S.part();cards.forEach((q,i)=>{if(q!==c)tween(.4,k=>{q.g.position.y=lerp(-190,-1600,k);q.g.rotation.z=k*(i-1)*.6},ease.in).then(()=>scene.remove(q.g))});
  const x0=c.g.position.x;fx.burst(x0,-60,20,700,[GOLD,HOT],{k:1,s:40});G.parts.push(c.t);newTable(G.parts.length-1);resetTiles();resetPts();hud.redraw(0);plate.redraw(0,1);spares(3);oddsL.redraw(odds([]));setFaces(R.faces([]));keep();
- signOut();const z=parts.at(-1),part=plane(tex.parts,190,190,{uv:cell(R.PARTS[c.t].i),ro:21,x:x0,y:-72,z:200});
+ signOut();const z=parts.at(-1);camTo=sc=Math.max(0,Math.min(EXT,z.y-900));const zy=Y(z.y)+sc,part=plane(tex.parts,190,190,{uv:cell(R.PARTS[c.t].i),ro:21,x:x0,y:-72,z:200});
  tween(.4,k=>{c.g.scale.setScalar(1-k);c.g.rotation.y=k*2.4},ease.in).then(()=>scene.remove(c.g));await tween(.5,k=>{part.position.set(lerp(x0,0,k),lerp(-72,120,k),200);part.scale.setScalar(lerp(1,1.9,k));part.rotation.z=-.3*Math.sin(Math.PI*k)},ease.soft);
- tween(.9,k=>{world.scale.setScalar(lerp(1.10,1,k))},ease.out);const open=curtain(false,.95);await wait(.34);await tween(.42,k=>{part.position.set(lerp(0,X(z.x),k),lerp(120,Y(z.y),k),lerp(200,12,k));part.scale.setScalar(lerp(1.9,.747,k))},ease.in);
- scene.remove(part);const m=partM.at(-1);m.visible=m.sh.visible=true;m.hit=1.6;S.slam();shake=16;ring(X(z.x),Y(z.y),300,.5);fx.burst(X(z.x),Y(z.y),26,800,[GOLD,HOT],{k:1,s:40});await open;signG.scale.setScalar(1)}
+ tween(.9,k=>{world.scale.setScalar(lerp(1.10,1,k))},ease.out);const open=curtain(false,.95);await wait(.34);await tween(.42,k=>{part.position.set(lerp(0,X(z.x),k),lerp(120,zy,k),lerp(200,12,k));part.scale.setScalar(lerp(1.9,z.cell!=null?.87:1.03,k))},ease.in);
+ scene.remove(part);const m=partM.at(-1);m.visible=m.sh.visible=true;m.hit=1.6;S.slam();shake=16;ring(X(z.x),zy,300,.5);fx.burst(X(z.x),zy,26,800,[GOLD,HOT],{k:1,s:40});hint(R.PARTS[z.t].s,Y(1290),false);await open;signG.scale.setScalar(1);await Promise.race([wait(1.7),new Promise(r=>tapCb=r)]);tapCb=null;tip.fade=0;camTo=null}
 async function ending(win){G.phase='menu';if(G.total>best)best=G.total;save=null;store();
  if(win){S.triple();blast(.7);for(let i=0;i<6;i++)wait(i*.2).then(()=>{S.pop();fx.burst(rand(-380,380),Y(rand(200,700)),44,1300,theme.confetti,{k:2,s:28,up:600,l:2})});await slam('w-clear',Y(760),.9)}
  else{S.miss();music(null,.6);await slam('w-over',Y(760),.9)}
@@ -337,7 +346,7 @@ addEventListener('visibilitychange',()=>{if(document.hidden&&G.phase!=='title')m
 // ---- 版面 ----
 const covers=[],FOOT=180,HEAD=18;                               // 檯面下方留給發射拉桿的高度
 function fit(){const w=innerWidth,h=innerHeight;gl.setPixelRatio(dpr);gl.setSize(w,h,false);const k=Math.min(w/1024,h/(1824+FOOT+HEAD));view.k=k;view.w=w/k;view.h=h/k;const ex=view.h-1824;view.cy=912+HEAD+(ex-FOOT-HEAD)*.35-view.h/2;view.D=view.h/2/Math.tan(FOV/2*Math.PI/180);
- cam.aspect=w/h;cam.near=view.D*.2;cam.far=view.D*3;cam.updateProjectionMatrix();fx.m.uniforms.px.value=k*dpr;
+ cam.aspect=w/h;cam.near=view.D*.2;cam.far=view.D*3;cam.updateProjectionMatrix();fx.m.uniforms.px.value=ff.m.uniforms.px.value=k*dpr;
  const s=Math.max(view.w/1024,view.h/1824)*(1+500/view.D)*1.06;street.scale.setScalar(s);street.position.y=view.cy;over.scale.set(view.w*1.3,view.h*1.3,1);over.position.y=view.cy;flash.scale.set(view.w*1.3,view.h*1.3,1);flash.position.y=view.cy;
  curtains.forEach((m,i)=>{m.scale.set(view.w*.53,view.h*1.06,900);m.position.set((i?1:-1)*view.w*.26,view.cy,120*.0+60)});covers.forEach(f=>f())}
 addEventListener('resize',fit);
@@ -349,15 +358,31 @@ function step(raw){const dt=Math.min(raw,.05);
  if(raw>.022){if(++slow>90&&dpr>1){dpr=Math.max(1,dpr-.25);slow=0;fit()}}else slow=Math.max(0,slow-1);
  if(!paused){clock+=dt;curT.value=clock;tick(dt);
   if(table){table.tilt=lerp(table.tilt,tilt,1-Math.exp(-dt*9));acc+=dt*timeScale;while(acc>=1/120){acc-=1/120;for(const e of table.step(1/120))onHit(e);
-    for(const b of[...table.balls]){if(b.split){b.split=0;table.add(b.x,b.y,rand(-4,4),-3.5,{sp:1,clone:1,hits:b.hits});fx.burst(X(b.x),Y(b.y),12,600,[[1,.7,.8],HOT],{k:1,s:36})}if(b.dead)table.kill(b)}}}
-  draw(dt);fx.tick(dt)}
- if(!self.__g?.fast||++skip%30===0)gl.render(scene,cam)}
-function draw(dt){
- const al=acc*120;let n=0;for(const b of table?table.balls:[]){const x=X(lerp(b.px,b.x,al)),y=Y(lerp(b.py,b.y,al));ballM.setMatrixAt(n,M4.makeTranslation(x,y,20));ballSh.setMatrixAt(n,M4.makeTranslation(x+9,y-16,1));n++;fx.add(x,y,14,0,0,fever?.16:.24,fever?34:42,fever?GOLD:[.9,.92,1],fever?.5:.34);
-  if(n===1&&!fever){over.material.uniforms.h.value.set(x,y)}}
+    for(const b of[...table.balls]){if(b.split){b.split=0;table.split(b);ff.burst(X(b.x),Y(b.y),12,600,[[1,.7,.8],HOT],{k:1,s:36})}if(b.dead)table.kill(b)}}}
+  draw(dt);fx.tick(dt);ff.tick(dt)}
+ if(!self.__g?.fast||++skip%30===0)paint()}
+// 三層：街景、裁切在框內的捲動檯面、其他
+const P3=V3(0,0,0);function paint(){cam.updateMatrixWorld();world.updateMatrixWorld();gl.autoClear=false;gl.setScissorTest(false);gl.clear();cam.layers.set(1);gl.render(scene,cam);
+ const h=innerHeight,py=y=>(1-world.localToWorld(P3.set(0,Y(y),0)).project(cam).y)/2*h,a=py(160),b=py(1626);gl.setScissor(0,h-b,innerWidth,Math.max(1,b-a));gl.setScissorTest(true);cam.layers.set(2);gl.render(scene,cam);gl.setScissorTest(false);cam.layers.set(0);gl.render(scene,cam)}
+// 鏡頭：瞄準時看上面，射完跟著最低的那顆往下
+function follow(dt){const L=table?table.balls.filter(b=>!b.dead):[];camHold-=dt;topHold-=dt;let to=sc,k=6.5;
+ if(camTo!=null)to=camTo;else if(G.phase==='title'||G.phase==='menu')to=0;
+ else if(fever){L.forEach(b=>fever.cam=Math.max(fever.cam,b.y-900));to=fever.cam}
+ else if(G.phase==='fever')to=0;
+ else if(G.phase==='aim'&&(pulling||topHold>0||!L.length&&camHold<=0)){to=0;k=9}
+ else if(L.length&&camHold<=0){const b=L.reduce((a,c)=>c.y>a.y?c:a);to=b.y+b.body.getLinearVelocity().y*10-860}
+ else if(L.length===0||camHold>0)to=sc;
+ if(sc>420&&G.phase==='aim'&&!starHint)tip.fade=arrow.fade=0;to=Math.max(0,Math.min(EXT,to));sc+=(to-sc)*(1-Math.exp(-dt*k));field.position.y=sc;
+ if(stripD){stripD=false;strip.redraw()}const o=Math.max(0,Math.min(1,(EXT-260-sc)/240))*(G.phase==='aim'||G.phase==='fly'?1:0);strip.material.opacity=lerp(strip.material.opacity,o,1-Math.exp(-dt*12));strip.visible=strip.material.opacity>.01}
+function draw(dt){follow(dt);
+ const al=acc*120;let n=0,pl=0;for(const b of table?table.balls:[]){const x=X(lerp(b.px,b.x,al)),y=Y(lerp(b.py,b.y,al)),z=b.fly>0?1+.5*Math.sin(Math.PI*b.fly/.62):1;ballM.setMatrixAt(n,M4.makeScale(z,z,z).setPosition(x,y,20));ballSh.setMatrixAt(n,M4.makeTranslation(x+12*z*z,y-22*z*z,1));ballM.setColorAt(n,b.lit?col.setRGB(2.2,.85,.3):col.setRGB(1,1,1));n++;
+  ff.add(x,y,14,0,0,fever?.16:.24,fever?50:62,b.lit?[1,.45,.12]:fever?GOLD:[.9,.92,1],fever?.5:.34);if(b.lit&&!fever)ff.add(x+rand(-14,14),y+rand(0,20),24,rand(-30,30),rand(60,220),.4,rand(40,80),pick([HOT,[1,.4,.1],GOLD]),.8);
+  if(b.plus&&pl<plusL.length){const m=plusL[pl++];if(m.v!==b.plus){m.v=b.plus;m.redraw(b.plus)}m.visible=true;m.position.set(x,y+58,40)}
+  if(n===1&&!fever){over.material.uniforms.h.value.set(x,y+sc)}}
+ while(pl<plusL.length)plusL[pl++].visible=false;if(ballM.instanceColor)ballM.instanceColor.needsUpdate=true;partM.forEach((m,i)=>{m.dim=parts[i]?.used?.5:1});
  ballM.count=ballSh.count=n;ballM.instanceMatrix.needsUpdate=ballSh.instanceMatrix.needsUpdate=true;
  let ch=false;for(let i=0;i<pinM.count;i++)if(pinHot[i]>0){pinHot[i]=Math.max(0,pinHot[i]-dt*3.2);const h=pinHot[i];pinM.setColorAt(i,col.setRGB(1+h*3,1+h*2.6,1+h*1.6));ch=true}if(ch)pinM.instanceColor.needsUpdate=true;
- partM.forEach(m=>{m.hit=Math.max(0,m.hit-dt*3.4);m.scale.setScalar(1+.24*m.hit*Math.sin(m.hit*9+1.5));const v=1+m.hit*.8;m.material.color.setRGB(v,v,v)});
+ partM.forEach(m=>{m.hit=Math.max(0,m.hit-dt*3.4);m.scale.setScalar(1+.24*m.hit*Math.sin(m.hit*9+1.5));const v=(m.dim||1)*(1+m.hit*.8);m.material.color.setRGB(v,v,v)});
  cellGlow.forEach((g,k)=>{g.hot=Math.max(0,(g.hot||0)-dt*2);const f=fever?.hot.includes(k)?.75+.25*Math.sin(clock*11):0;g.material.opacity=Math.max(g.hot*.9,f);const b=beams[k].material;b.opacity=lerp(b.opacity,f*.8,1-Math.exp(-dt*9))});
  const fo=1-Math.exp(-dt*5);strings.forEach(m=>{m.lv=lerp(m.lv||0,fever?1:0,fo);m.material.opacity=m.lv*(.62+.38*Math.sin(clock*9+m.i*2.1))});
  minis.forEach((r,i)=>{r.v=lerp(r.v,G.phase!=='slot'&&!fever&&table?.balls.length?3.2:.35,1-Math.exp(-dt*3));r.o+=r.v*dt;r.u.o.value=r.o;r.u.b.value=Math.min(.8,Math.max(0,r.v-2.5)*.06)});
@@ -367,7 +392,7 @@ function draw(dt){
  if(fever){fever.t+=dt;if(fever.dirty){fever.dirty=false;plate.redraw(fever.sum);plate.pop=.8}lamps.forEach((l,i)=>l.k=.9+.6*Math.sin(clock*14+i*1.1));if(Math.random()<dt*18)fx.add(rand(-500,500),Y(rand(180,1300)),20,0,-60,.7,rand(30,70),pick(theme.confetti),.8,1)}
  plate.pop=Math.max(0,(plate.pop||0)-dt*5);plate.scale.setScalar(1+.12*plate.pop);drawLamps();
  const pk=pull*78+knobAuto;const ky=KY+pk*2.05;knob.position.set(X(KX),Y(ky),26);const s0=ky+85,s1=Math.max(s0+24,1925);spring.scale.set(1.5,(s1-s0)/220,1);spring.position.set(X(KX),Y((s0+s1)/2),20);if(spinB.visible)drawSpin();spring.visible=true;if(G.phase==='aim')laneBall.position.set(X(978),Y(1590+pull*24),20);
- const v0=1.5+pull*15.5;aimDots.forEach((d,i)=>{const t=.03+i*.055,x=858-v0*t*100,y=222+(.3*t+8*t*t)*100;d.material.opacity=G.phase==='aim'&&pull>.05&&x>40?.85*(1-i/11):0;d.position.set(X(x),Y(y),16)});
+ const v0=shotV(pull);aimDots.forEach((d,i)=>{const t=.03+i*.045,x=B.sx-v0*t*100,y=B.sy+(.3*t+GRAV/2*t*t)*100;d.material.opacity=G.phase==='aim'&&pull>.05&&x>40?.85*(1-i/11):0;d.position.set(X(x),Y(y),16)});
  for(const o of[tip,arrow])o.material.opacity=lerp(o.material.opacity,o.fade||0,1-Math.exp(-dt*11));arrow.position.x=X(KX);arrow.position.y=Y(1735)-34*(.5+.5*Math.sin(clock*6));
  shake=calm?0:Math.max(0,shake-dt*shake*7-dt*4);const D=view.D*(1-camPush);
  const cy=G.phase==='slot'||G.phase==='fever'?Math.max(camY,camPush*view.h/2):camY;   // 推近時讓上緣不動，資訊列才不會被切掉
@@ -377,8 +402,8 @@ function draw(dt){
 // ---- 標題 ----
 resetTiles();fresh();fit();
 const title=plane(tex.title,1024,1824,{ro:22,z:250});covers.push(()=>{const s=Math.max(view.w/1024,view.h/1824)*(1-250/view.D)*1.02;title.base=s;title.scale.setScalar(s);title.position.set(0,view.cy,250)});fit();
-unit.visible=true;curtains.forEach(m=>m.visible=true);Object.values(words).forEach(m=>m.visible=true);signG.visible=true;gl.compile(scene,cam);Object.values(tex).forEach(t=>gl.initTexture(t));gl.render(scene,cam);unit.visible=false;curtains.forEach(m=>m.visible=false);Object.values(words).forEach(m=>m.visible=false);signG.visible=false;
-self.__g={G,step,table:()=>table,launch:p=>leverCb?.(p),buttons,view,fx,lamps,get tap(){return tapCb},setLamps(n){G.lamps=n;lamps.forEach((l,i)=>l.k=i<n?1:0)},info:()=>gl.info.render,pause(v){paused=v},draw(){gl.render(scene,cam)}};
+unit.visible=true;curtains.forEach(m=>m.visible=true);Object.values(words).forEach(m=>m.visible=true);signG.visible=true;cam.layers.enableAll();gl.compile(scene,cam);Object.values(tex).forEach(t=>gl.initTexture(t));paint();unit.visible=false;curtains.forEach(m=>m.visible=false);Object.values(words).forEach(m=>m.visible=false);signG.visible=false;
+self.__g={G,step,table:()=>table,launch:p=>leverCb?.(p),buttons,view,fx,lamps,get tap(){return tapCb},setLamps(n){G.lamps=n;lamps.forEach((l,i)=>l.k=i<n?1:0)},info:()=>gl.info.render,pause(v){paused=v},draw(){paint()},get sc(){return sc},parts:()=>parts};
 requestAnimationFrame(t=>{last=t;frameLoop(t)});say.remove();
 if(!new URLSearchParams(location.search).has('manual'))0;
 const yb=()=>view.cy-view.h*.36;
