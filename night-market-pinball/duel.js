@@ -28,7 +28,7 @@ export function makeDuel(E){                                         // E：主�
  const ask=label(760,182,c=>{c.drawImage(tex.button.image,0,0,760,182);txt(c,'按住搖，放開擲',380,92,76,theme.cream,{st:'#5a1008',sw:14,max:600})},{id:'btn',d:()=>({s:'按住搖，放開擲'}),ro:14.77,to:g,y:P(1722),q:1.5});ask.redraw();ask.visible=false;
  const pause=label(70,70,c=>{c.fillStyle='#2a0705c0';c.beginPath();c.arc(35,35,33,0,7);c.fill();c.fillStyle=theme.cream;c.fillRect(23,19,8,32);c.fillRect(39,19,8,32)},{id:'none',ro:14.76,to:g});pause.redraw();
  // 場景鋪滿畫面，下緣對齊，按鈕不會被切掉
- const fit=()=>{const s=theme.matrix?1:Math.max(view.w/W,view.h/H)*1.02*(1-40/view.D);g.scale.setScalar(s);g.position.y=view.cy-view.h/2*(1-40/view.D)+(H/2-8)*s;pause.position.set((-view.w/2+50)/s,(view.cy+view.h/2-60-g.position.y)/s,0)};
+ const fit=()=>{const s=theme.matrix?1:(view.w/W>view.h/H*1.15?view.h/H:Math.max(view.w/W,view.h/H))*1.02*(1-40/view.D);g.scale.setScalar(s);g.position.y=view.cy-view.h/2*(1-40/view.D)+(H/2-8)*s;pause.position.set((-Math.min(view.w,W*s)/2+50)/s,(view.cy+view.h/2-60-g.position.y)/s,0)};
  let face=0,bob=0,hop=0;const mood=i=>{face=i;faces.forEach((m,k)=>m.visible=k===i);hop=1};
  const qa=new T.Quaternion(),qb=new T.Quaternion(),up=new T.Vector3(),nv=new T.Vector3();
  let play=null,held=null,clock=0;

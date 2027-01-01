@@ -1,7 +1,7 @@
 import*as T from'./lib/vendor.js';import{planck}from'./lib/vendor.js';
 import{makeTable,place,shotV,GATE,B,CELL,EXT,GRAV}from'./physics.js?v=7';import*as R from'./rules.js?v=11';
-import{tween,wait,tick,ease,lerp,particles}from'./fx.js';import{S,snd,preload,tracks,unlock,toggle,music,duck,beatAt}from'./audio.js?v=3';import{gyro}from'./gyro.js?v=1';import{makeDuel}from'./duel.js?v=9';
-import theme from'./art/theme.js?v=3';
+import{tween,wait,tick,ease,lerp,particles}from'./fx.js';import{S,snd,preload,tracks,unlock,toggle,music,duck,beatAt}from'./audio.js?v=3';import{gyro}from'./gyro.js?v=1';import{makeDuel}from'./duel.js?v=10';
+import theme from'./art/theme.js?v=4';import{makeSide}from'./side.js?v=1';
 R.reskin(theme.rules);tracks(theme.music);
 // 主題可以換字和換色：say 是 [原文, 換成] 的清單，tint 是程式裡寫死的顏色對照
 const tx=s=>{s=String(s);for(const[a,b]of theme.say||[])s=s.split(a).join(b);return s},TC=h=>theme.tint?.[h]??h;
@@ -482,7 +482,7 @@ async function game(){wait(2).then(loadDuel);for(;;){const ok=await playStall();
 // ---- 輸入 ----
 const ray=new T.Vector3();
 function toWorld(e){const r=canvas.getBoundingClientRect();ray.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2,.5);return{x:ray.x*view.w/2,y:view.cy+ray.y*view.h/2}}
-let tilt=0,knobAuto=0;
+let tilt=0,keyTilt=0,knobAuto=0;
 addEventListener('pointerdown',e=>{unlock();if(!document.getElementById('menu').hidden)return;const p=toWorld(e);
  for(const b of buttons)if(Math.abs(p.x-b.x)<b.w/2+12&&Math.abs(p.y-b.y)<b.h/2+12){b.fn();return}
  if(G.phase!=='title'&&G.phase!=='menu'&&p.x<X(130)&&p.y>Y(110)){menu(true);return}
@@ -494,7 +494,13 @@ addEventListener('pointermove',e=>{if(!pulling||e.pointerId!==pulling.id)return;
 const up=()=>{holdCb?.up();if(!pulling)return;pulling=null;tilt=0;if(G.phase==='aim'&&leverCb){if(pull>.05)leverCb(pull);else pull=0}};
 addEventListener('pointerup',up);addEventListener('pointercancel',()=>{holdCb?.up();pulling=null;pull=0;tilt=0});
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat)return;if(holdCb){unlock();holdCb.down();addEventListener('keyup',()=>holdCb?.up(),{once:true})}else if(tapCb)tapCb();else if(G.phase==='aim'&&leverCb){unlock();const t0=performance.now();const f=()=>{pull=Math.min(1,(performance.now()-t0)/1100)};const iv=setInterval(f,16);addEventListener('keyup',()=>{clearInterval(iv);if(leverCb&&pull>.05)leverCb(pull)},{once:true})}});
+const menuOpen=()=>!document.getElementById('menu').hidden;
+addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='Escape'&&G.phase!=='title'&&G.phase!=='menu'){menu(!menuOpen());return}if(menuOpen())return;
+ if(fever&&/^Arrow(Left|Right)$/.test(e.code)){tilt=keyTilt=e.code==='ArrowLeft'?-1:1;return}
+ const n=e.code==='Enter'?1:+(/^(?:Digit|Numpad)([1-9])$/.exec(e.code)||[])[1],bs=buttons.slice().sort((a,b)=>b.y-a.y);if(n&&bs[n-1]){e.preventDefault();unlock();bs[n-1].fn();return}
+ if(e.code!=='Space')return;e.preventDefault();if(holdCb){unlock();holdCb.down();addEventListener('keyup',()=>holdCb?.up(),{once:true})}else if(tapCb)tapCb();else if(G.phase==='aim'&&leverCb){unlock();const t0=performance.now();const f=()=>{pull=Math.min(1,(performance.now()-t0)/1100)};const iv=setInterval(f,16);addEventListener('keyup',()=>{clearInterval(iv);if(leverCb&&pull>.05)leverCb(pull)},{once:true})}});
+addEventListener('keyup',e=>{if(/^Arrow/.test(e.code))tilt=keyTilt=0});
+addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const p=toWorld(e);canvas.style.cursor=buttons.some(b=>Math.abs(p.x-b.x)<b.w/2+12&&Math.abs(p.y-b.y)<b.h/2+12)?'pointer':''});
 const menuEl=document.getElementById('menu'),sndB=document.getElementById('snd'),gyB=document.getElementById('gy'),gyT=()=>{gyB.hidden=!gyro.has;gyB.textContent=gyro.on()?'體感：開':'體感：關'};
 gyB.onclick=async()=>{if(gyro.on())gyro.set('off');else await gyro.request();gyT()};
 function menu(on){paused=on;gyT();{const q=R.stall(G.stall),u=R.RULES[q.r],c=R.combos(G.parts).map(k=>R.COMBOS[k].n+'：'+R.COMBOS[k].s);document.getElementById('rule').innerHTML=tx([u?q.n+'：'+u.s:'',...c].filter(Boolean).join('<br>'))}menuEl.hidden=!on;sndB.textContent=snd.on?'聲音：開':'聲音：關';if(on)duck(.25);else duck(1)}
@@ -509,16 +515,20 @@ function fit(){const w=innerWidth,h=innerHeight;gl.setPixelRatio(dpr);gl.setSize
  const s=Math.max(view.w/1024,view.h/1824)*(1+500/view.D)*1.06;street.scale.setScalar(s);street.position.y=view.cy;over.scale.set(view.w*1.3,view.h*1.3,1);over.position.y=view.cy;flash.scale.set(view.w*1.3,view.h*1.3,1);flash.position.y=view.cy;
  curtains.forEach((m,i)=>{m.scale.set(view.w*.53,view.h*1.06,900);m.position.set((i?1:-1)*view.w*.26,view.cy,120*.0+60)});covers.forEach(f=>f())}
 addEventListener('resize',fit);
+// 整頁的圖：手機上填滿畫面；寬螢幕改成照高度放，標題才不會被切掉
+const fill=()=>{const a=view.w/1024,b=view.h/1824;return a>b*1.15?b:Math.max(a,b)};
+const side=makeSide({theme,R,tx,view,keys:matchMedia('(hover:hover)').matches,icon:t=>{const i=DEF(t).i;return i<5?[IM('parts'),i]:[IM('parts2'),i-5]}});covers.push(side.fit);
+let sideT=0;const sideTick=()=>{if(sideT++%6)return;side.tick({on:G.phase!=='title',stall:G.stall,score:G.score,left:G.left,total:G.total,best:Math.max(best,G.total),parts:G.parts,foes:G.foes})};
 
 // ---- 每格更新 ----
 let skip=0,last=0,acc=0,slow=0,clock=0;const e3=V3(1,1,1);
 function frameLoop(now){requestAnimationFrame(frameLoop);let raw=(now-last)/1000;last=now;if(raw>.25||raw<=0)raw=1/60;step(raw)}
 function step(raw){const dt=Math.min(raw,.05);
  if(raw>.022){if(++slow>90&&dpr>1){dpr=Math.max(1,dpr-.25);slow=0;fit()}}else slow=Math.max(0,slow-1);
- if(!paused){if(fever&&!pulling&&gyro.ok())tilt=gyro.value();clock+=dt;curT.value=clock;tick(dt);
+ if(!paused){if(fever&&!pulling&&!keyTilt&&gyro.ok())tilt=gyro.value();clock+=dt;curT.value=clock;tick(dt);
   if(table){table.tilt=lerp(table.tilt,tilt,1-Math.exp(-dt*9));acc+=dt*timeScale;while(acc>=1/120){acc-=1/120;for(const e of table.step(1/120))onHit(e);
     for(const b of[...table.balls]){if(b.split){while(b.split-->0)table.split(b);b.split=0;ff.burst(X(b.x),Y(b.y),12,600,[[1,.7,.8],HOT],{k:1,s:36})}if(b.dead)table.kill(b)}}}
-  draw(dt);fx.tick(dt);ff.tick(dt);if(MX){MX.name(R.stall(G.stall).n);MX.tick(clock,k=>k==='title'?title.visible:k==='reel'?unit.visible:k==='sign'?signG.visible:true)}}
+  draw(dt);sideTick();fx.tick(dt);ff.tick(dt);if(MX){MX.name(R.stall(G.stall).n);MX.tick(clock,k=>k==='title'?title.visible:k==='reel'?unit.visible:k==='sign'?signG.visible:true)}}
  if(!self.__g?.fast||++skip%30===0)paint()}
 // 三層：街景、裁切在框內的捲動檯面、其他
 const P3=V3(0,0,0);function paint(){if(MX)return MX.paint(Y(178),Y(1612));cam.updateMatrixWorld();world.updateMatrixWorld();gl.autoClear=false;gl.setScissorTest(false);gl.clear();cam.layers.set(1);gl.render(scene,cam);
@@ -561,7 +571,7 @@ function draw(dt){follow(dt);if(ringG?.visible)ringTick(dt);duel?.tick(dt);
 
 // ---- 標題 ----
 resetTiles();fresh();fit();
-const title=plane(tex.title,1024,MX?tex.title.image.height*MX.p:1824,{ro:22,z:250});covers.push(()=>{const s=Math.max(view.w/1024,view.h/1824)*(1-250/view.D)*1.02;title.base=MX?1:s;title.scale.setScalar(title.base);title.position.set(0,view.cy,250)});fit();
+const title=plane(tex.title,1024,MX?tex.title.image.height*MX.p:1824,{ro:22,z:250});covers.push(()=>{const s=fill()*(1-250/view.D)*1.02;title.base=MX?1:s;title.scale.setScalar(title.base);title.position.set(0,view.cy,250)});fit();
 MX?.init({gl,scene,cam,world,view,v3:V3(0,0,0)});
 unit.visible=true;curtains.forEach(m=>m.visible=true);Object.values(words).forEach(m=>m.visible=true);signG.visible=true;cam.layers.enableAll();gl.compile(scene,cam);Object.values(tex).forEach(t=>gl.initTexture(t));paint();unit.visible=false;curtains.forEach(m=>m.visible=false);Object.values(words).forEach(m=>m.visible=false);signG.visible=false;
 self.__g={MX,theme,ringRun:()=>ringG,gyro,G,words,step,table:()=>table,launch:p=>leverCb?.(p),buttons,view,fx,lamps,get tap(){return tapCb},get hold(){return holdCb},setLamps(n){G.lamps=n;lamps.forEach((l,i)=>l.k=i<n?1:0)},info:()=>gl.info.render,pause(v){paused=v},draw(){paint()},get sc(){return sc},parts:()=>parts};

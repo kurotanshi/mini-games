@@ -35,9 +35,13 @@
 
 沒有建置步驟，用任何靜態伺服器開啟即可：`python3 -m http.server`
 
+## 平板和電腦
+
+寬螢幕會把目標、規則、零件和操作說明放到檯面兩側。電腦可以只用滑鼠，也可以只用鍵盤：空白鍵發射（按越久越大力）和停轉輪，數字鍵選零件，左右鍵在大放送時傾斜檯面，Esc 開選單。
+
 ## 檔案
 
-- `rules.js` 規則與分數，`physics.js` 彈珠物理，`main.js` 畫面與流程，`duel.js`、`dice.js` 十八啦，`fx.js` 粒子，`audio.js` 音效，`gyro.js` 體感傾斜。這些檔案和夜市彈珠霸同源，修正錯誤時兩邊都要看。
+- `rules.js` 規則與分數，`physics.js` 彈珠物理，`main.js` 畫面與流程，`duel.js`、`dice.js` 十八啦，`fx.js` 粒子，`audio.js` 音效，`gyro.js` 體感傾斜，`side.js` 寬螢幕的兩側資訊欄。這些檔案和夜市彈珠霸同源，修正錯誤時兩邊都要看。
 - `art/theme.js` 名稱、文字、顏色和目標分數；`art/` 其他檔案是圖、字型和配樂。換圖後把 `theme.js` 的 `v` 加 1；改 `theme.js` 後，把 `main.js` 裡載入它的 `?v=` 加 1。
 - 存檔的鍵以 `ymdz_lm_` 開頭，沿用獨立之前的名稱，改掉會讓玩家的進度和紀錄消失。
 - `lib/vendor.js` 是打包好的 [three.js](https://threejs.org/) 與 [planck.js](https://piqnt.com/planck.js/)（皆為 MIT 授權）。

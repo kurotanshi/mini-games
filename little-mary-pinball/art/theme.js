@@ -1,12 +1,13 @@
 // 小瑪莉：老水果盤機台。圖全部由 tools/little-mary 的向量程式輸出，字型是開源字型的子集（授權見 OFL.txt）
 const dir=new URL('.',import.meta.url).href;
 export default{
- id:'little-mary',v:3,title:'小瑪莉彈珠台',key:'lm_',dir,
+ id:'little-mary',v:4,title:'小瑪莉彈珠台',key:'lm_',dir,
  images:['title','street','board','field','curtain','reel','sym','parts','parts2','sign','plate','button','hud','spin','card','w-triple','w-fever','w-reach','w-clear','w-over','w-streak','w-endless','w-combo','gate','holds','ring','ringon'],
  later:['d-scene','d-boss0','d-boss1','d-boss2','d-bowl','d-dice','w-18'],
  display:'display.woff2',body:'body.woff2',small:'small.woff2',env:['#ffffff','#dfe4ea','#8e97a3','#3c4454','#8d97a6','#e8d9b0'],
  music:{stall:dir+'stall.mp3',fever:dir+'fever.mp3'},
  ring:true,led:true,solidTop:true,           // 跑燈開獎、七段數字、檯子上緣不淡出
+ side:{b:'#16264ff2',l:'#c6ccd2',c:'#fff3d6',a:'#ffc91f',d:'#0a1226',f:'"YMDZ Display","YMDZ Body",sans-serif'},   // 寬螢幕兩側資訊欄：底、框、字、重點、深色
  focus:[.5,.49],ink:'#1b1726',cream:'#fff3d6',gold:'#ffc91f',paper:[1,.953,.84],btnInk:'#1b1726',
  pin:{color:0xfff3d6,metalness:.1,roughness:.35,envMapIntensity:1.1},
  tint:{'#5a1410':'#1b1726','#3a0b08':'#1b1726','#2a0705e8':'#0e1a3af2','#d9a040':'#c6ccd2','#d9a04066':'#c6ccd266','#2b0806':'#050a1a','#3a120b':'#1b1726','#5a1008':'#1b1726','#6a0f08':'#7d1512','#4a0d08':'#6b1210'},
