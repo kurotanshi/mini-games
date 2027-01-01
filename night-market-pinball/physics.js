@@ -15,7 +15,7 @@ export function pinLayout(parts){const o=[];
  return o}
 export function makeTable(P,parts,gold=3){
  const V=(x,y)=>P.Vec2(x/S,y/S),w=new P.World({gravity:P.Vec2(0,GRAV)}),g=w.createBody(),balls=[];let ev=[];
- const pins=pinLayout(parts);
+ const pins=pinLayout(parts),capMax=60*parts.filter(p=>p.t==='cap').length;
  pins.forEach((p,i)=>g.createFixture(P.Circle(V(...p),B.pin/S),{restitution:.4,friction:.05}).setUserData({k:'pin',i}));
  parts.forEach((p,i)=>{if(!p.off)g.createFixture(P.Circle(V(p.x,p.y),(p.cell!=null?66:B.part)/S),{restitution:{cap:.95,rubber:.7,magnet:0}[p.t]??.55}).setUserData({k:'part',i,t:p.t})});
  const line=(...q)=>{for(let i=0;i+3<q.length;i+=2)g.createFixture(P.Edge(V(q[i],q[i+1]),V(q[i+2],q[i+3])),{restitution:.35,friction:.05}).setUserData({k:'wall'})};
@@ -38,9 +38,10 @@ export function makeTable(P,parts,gold=3){
    for(const e of ev){const b=e.ball;if(b.fly>0&&e.k!=='throw')continue;if(e.k!=='part'){out.push(e);continue}
     // 零件效果。同一個零件對同一顆彈珠短時間內只算一次
     const c=(b.cd=b.cd||{});if(b.t-(c[e.i]??-9)<.25)continue;c[e.i]=b.t;e.fx=null;
-    if(!b.ghost){if(e.t==='lantern'&&!b.lit){b.lit=1;e.fx='lit'}
-     if(e.t==='cap'&&b.plus<60){b.plus+=20;e.fx='plus'}
-     if(e.t==='mochi'&&!b.sp){b.sp=1;b.split=1;e.fx='split'}
+    if(!b.ghost){const u=b.u||(b.u={}),one=!u[e.i];                  // 同一個零件對同一顆彈珠只作用一次，兩個就能疊加
+     if(e.t==='lantern'&&one){u[e.i]=1;b.lit++;e.fx='lit'}
+     if(e.t==='cap'&&b.plus<capMax){b.plus+=20;e.fx='plus'}
+     if(e.t==='mochi'&&one){u[e.i]=1;b.split=1;e.fx='split'}
      if(e.t==='magnet'&&!parts[e.i].used){parts[e.i].used=1;b.hold=.6;e.fx='hold'}}
     if(e.t==='rubber'){e.fx='bounce';b.kick=parts[e.i].x<480?1:-1}
     out.push(e)}
@@ -49,5 +50,5 @@ export function makeTable(P,parts,gold=3){
     if(b.slow>.3){b.slow=0;b.body.applyLinearImpulse(P.Vec2((Math.random()-.5)*6*b.body.getMass(),-2*b.body.getMass()),c,true)}
     if(b.y>B.LAND&&!b.done){b.done=true;let k=0;while(k<5&&b.x>DIV[k])k++;out.push({k:'land',cell:k,ball:b})}}
    return out},
-  split(b){return T.add(b.x,b.y-4,(Math.random()<.5?-1:1)*(2+Math.random()*3),-5,{sp:1,clone:1,lit:b.lit,plus:b.plus,hits:b.hits})}};
+  split(b){return T.add(b.x,b.y-4,(Math.random()<.5?-1:1)*(2+Math.random()*3),-5,{clone:1,u:{...b.u},lit:b.lit,plus:b.plus,hits:b.hits})}};
  return T}

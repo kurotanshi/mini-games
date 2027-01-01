@@ -1,7 +1,9 @@
 // 音效即時合成；配樂是兩段原創循環
-let ac,master,mus,sfx,noise;const buf={},LOOP={stall:66.20689,fever:12.63159};let cur=null,want=null;
+let ac,master,mus,sfx,noise;const buf={},LOOP={stall:66.20689,fever:25.6},BPM=150;let cur=null,want=null;
 export const snd={on:true};
-export async function preload(){for(const n of Object.keys(LOOP))try{buf[n]=await(await fetch(`snd/${n}.mp3`)).arrayBuffer()}catch{}}
+// 下載和解碼分開：不管是先下載完還是先點畫面，兩個都齊了就解碼；失敗會重試
+const decode=n=>{const d=buf[n];if(!ac||!(d instanceof ArrayBuffer))return;buf[n]=null;ac.decodeAudioData(d,b=>{buf[n]=b;if(want===n)music(n)},()=>{})};
+export const preload=()=>Promise.all(Object.keys(LOOP).map(async n=>{for(let k=0;k<4;k++)try{const q=await fetch(`snd/${n}.mp3?v=2`);if(!q.ok)throw 0;buf[n]=await q.arrayBuffer();decode(n);return}catch{await new Promise(z=>setTimeout(z,1500*(k+1)))}}));
 export function unlock(){
  try{if(navigator.audioSession)navigator.audioSession.type=snd.on?'playback':'ambient'}catch{}
  if(ac){if(ac.state!=='running')ac.resume();return}
@@ -9,12 +11,14 @@ export function unlock(){
  master=ac.createDynamicsCompressor();master.threshold.value=-14;master.ratio.value=5;const v=ac.createGain();v.gain.value=1;master.connect(v);v.connect(ac.destination);
  mus=ac.createGain();mus.gain.value=snd.on?.5:0;mus.connect(master);sfx=ac.createGain();sfx.gain.value=snd.on?.9:0;sfx.connect(master);
  noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
- for(const n in buf)if(buf[n]instanceof ArrayBuffer)ac.decodeAudioData(buf[n],b=>{buf[n]=b;if(want===n)music(n)},()=>{})}
+ for(const n in buf)decode(n)}
 export function toggle(v=!snd.on){snd.on=v;unlock();if(ac){const t=ac.currentTime;mus.gain.setTargetAtTime(v?.5:0,t,.05);sfx.gain.setTargetAtTime(v?.9:0,t,.02)}}
 export function music(n,fade=.5){want=n;if(!ac)return;const t=ac.currentTime;
  if(cur&&cur.n!==n){cur.g.gain.setTargetAtTime(0,t,fade/3);cur.s.stop(t+fade*2);cur=null}
  if(!n||cur||!(buf[n]instanceof AudioBuffer))return;
- const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[n];s.loop=true;s.loopStart=.1;s.loopEnd=.1+LOOP[n];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.15);s.connect(g);g.connect(mus);s.start(t,.1);cur={n,s,g}}
+ const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[n];s.loop=true;s.loopStart=.1;s.loopEnd=.1+LOOP[n];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.15);s.connect(g);g.connect(mus);s.start(t,.1);cur={n,s,g,t}}
+// 大放送的拍點：一拍內走到哪裡（0 到 1）；沒有聲音時用畫面時間代替
+export const beatAt=c=>((ac&&cur?.n==='fever'?ac.currentTime-cur.t:c)*BPM/60)%1
 export function duck(v,d=.1){if(ac&&snd.on)mus.gain.setTargetAtTime(.5*v,ac.currentTime,d)}
 const live=()=>ac&&snd.on&&ac.state==='running';
 function osc(f,d,g,o={}){if(!live())return;const t=ac.currentTime+(o.at||0),s=ac.createOscillator(),a=ac.createGain();s.type=o.type||'sine';s.frequency.setValueAtTime(f,t);if(o.to)s.frequency.exponentialRampToValueAtTime(o.to,t+d);
@@ -45,4 +49,10 @@ export const S={
  count(k){osc(500+900*k,.05,.08,{type:'triangle'})},
  pop(){hiss(.35,.3,1200,200);osc(100,.3,.4,{to:40})},
  cloth(){hiss(.7,.28,350,1100,{a:.25,q:.6})},
+ // 骰子撞瓷碗：高而不成調的泛音；x 是左右位置，音高略有不同
+ bowl(v=.5,x=0){if(!live()||v<.1)return;const f=1720*(1+.05*x+(Math.random()-.5)*.09),g=.20*v**1.2;osc(f,.34,g);osc(f*1.83,.24,g*.7);osc(f*2.71,.15,g*.5);osc(f*4.1,.06,g*.35);hiss(.03,.35*v,5200,2600,{a:.001})},
+ // 骰子互撞：短、乾
+ clack(v=.5){if(!live())return;const f=2500*(1+(Math.random()-.5)*.3);osc(f,.035,.16*v,{type:'triangle',a:.001});osc(f*.43,.03,.14*v,{a:.001});hiss(.022,.38*v,3800,2200,{a:.001})},
+ sizzle(){hiss(2.4,.10,6500,5200,{type:'highpass',a:.5})},
+ haha(){for(let i=0;i<5;i++)osc(250-i*13,.13,.16,{to:170-i*8,type:'sawtooth',at:i*.17,a:.02})},
  tap(){osc(880,.08,.15);osc(1320,.1,.1,{at:.04})}};

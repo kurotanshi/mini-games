@@ -1,7 +1,7 @@
 import*as T from'./lib/vendor.js';import{planck}from'./lib/vendor.js';
-import{makeTable,place,shotV,B,CELL,EXT,GRAV}from'./physics.js?v=2';import*as R from'./rules.js?v=2';
-import{tween,wait,tick,ease,lerp,particles}from'./fx.js';import{S,snd,preload,unlock,toggle,music,duck}from'./audio.js';
-import theme from'./themes/night-market/theme.js?v=2';
+import{makeTable,place,shotV,B,CELL,EXT,GRAV}from'./physics.js?v=3';import*as R from'./rules.js?v=4';
+import{tween,wait,tick,ease,lerp,particles}from'./fx.js';import{S,snd,preload,unlock,toggle,music,duck,beatAt}from'./audio.js?v=2';import{makeDuel}from'./duel.js?v=1';
+import theme from'./themes/night-market/theme.js?v=3';
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],fmt=n=>Math.round(n).toLocaleString('en-US');
 const X=x=>x-512,Y=y=>912-y;                              // 檯面圖像素 → 世界座標
 const GOLD=[1,.74,.24],HOT=[1,.9,.6],FONT='"Noto Serif TC","Songti TC",serif';
@@ -10,9 +10,10 @@ const store=()=>{try{localStorage.ymdz_best=best;save?localStorage.ymdz_run=JSON
 
 // ---- 載入 ----
 const tex={},say=document.getElementById('say');
+const loadTex=async k=>{const b=await(await fetch(theme.dir+k+'.webp')).blob();const im=new Image();im.src=URL.createObjectURL(b);await im.decode();const t=new T.Texture(im);t.colorSpace=T.SRGBColorSpace;t.minFilter=k==='sym'?T.LinearFilter:T.LinearMipmapLinearFilter;t.generateMipmaps=k!=='sym';t.anisotropy=2;t.needsUpdate=true;tex[k]=t;};
 async function loadAll(){let n=0;const all=theme.images.length+1;const up=()=>say.style.setProperty('--p',++n/all);
- await Promise.all([...theme.images.map(async k=>{const b=await(await fetch(theme.dir+k+'.webp')).blob();const im=new Image();im.src=URL.createObjectURL(b);await im.decode();const t=new T.Texture(im);t.colorSpace=T.SRGBColorSpace;t.minFilter=k==='sym'?T.LinearFilter:T.LinearMipmapLinearFilter;t.generateMipmaps=k!=='sym';t.anisotropy=2;t.needsUpdate=true;tex[k]=t;up()}),
-  Promise.race([Promise.all([700,900].map(w=>document.fonts.load(w+' 40px "Noto Serif TC"','0123456789,×/+% 　一三上下不亮以件任份低住何你個倍停傾全兩六再分到剩加動口可右同吸圖塞多夜大奶始子射就左差市座廟彈往得從成拉按接提搭撞擺攤放數斜新早星是時最會格案機橡檯次每水汽滑火燈率玩珍珠球瓶用甩畫當發百的皮直破磁等筋籠糖糬紀線繼續聲能腸落葫蓋蘆袋裝變身輪送連進過選還都釘錄鐵開關零霸面音頭顆香馬高麻點！，：'))),new Promise(r=>setTimeout(r,3500))]).catch(()=>{}).then(up)]);
+ await Promise.all([...theme.images.map(k=>loadTex(k).then(up)),
+  Promise.race([Promise.all([700,900].map(w=>document.fonts.load(w+' 40px "Noto Serif TC"','0123456789,×/+% 　、一三上下不之亮他以件任份低住何你保個倍停傾先全兩六再分到剩功加動口可右同吸命四圖塞多夜大奶始子射就左差市平座廟彈往後得從成手拉按掉接提搏搖搭撞擋擲擺攤收放數斜新早旺星是時更最會格案機橡檯次每比水汽沒滑火燈率玩珍珠球瓶用甩留畫當發百的皮直破碼磁第等筋算籠糖糬紀給線繼續老聲能腸色落葫蓋蘆袋裝要變贏身輪輸送連進過選還邊都釘錄鐵開闆關限零霸面音頭顆香馬骰高麻點！，：'))),new Promise(r=>setTimeout(r,3500))]).catch(()=>{}).then(up)]);
  preload()}
 await loadAll();
 
@@ -112,7 +113,7 @@ const frame=plane(tex.reel,1152,768,{ro:12,to:unit});
 const allReels=[...minis,...bigs];
 let order=[...Array(12).keys()].map(i=>i*5%12);
 function setFaces(f){const a=order.map(i=>f[i]);allReels.forEach(r=>r.set(a));minis.forEach((r,i)=>r.u.f.value.set(a))}
-const odds=l=>{const f=R.faces(l),n=c=>f.filter(x=>x===c).length/12,s=n(R.STAR);let p=0;for(let i=0;i<5;i++)p+=(n(i)+s)**3-s**3;return p+s**3};
+const odds=l=>R.odds(R.faces(l));
 
 // ---- 燈泡、標示、分數牌、拉桿 ----
 const lampX=i=>672+i*56;
@@ -126,7 +127,7 @@ const hud=label(1024,104,(x,s)=>{const im=IM('button'),W=im.width,H=im.height,c=
  txt(x,fmt(s),528,40,40,theme.gold,{al:'right'});txt(x,' / '+fmt(goal()),528,41,31,theme.cream,{al:'left',w:700});
  txt(x,`剩 ${G.left} 輪`,872,52,36,theme.cream)},{ro:7,to:world,y:Y(48),z:6,q:1.6});
 const plate=label(300,110,(x,a,m,hot)=>{if(m==null)txt(x,fmt(a),150,56,66,theme.ink);else{txt(x,fmt(a),104,56,64,theme.ink,{max:140});txt(x,'×',190,56,42,theme.ink);txt(x,m,246,56,64,hot?'#c8170d':theme.ink,{max:80})}},{ro:4,to:world,x:X(534),y:Y(1713),z:2});
-const spare=[0,1,2].map(i=>{const o=new T.Mesh(ballM.geometry,ballM.material);o.renderOrder=4;o.scale.setScalar(.72);o.position.set(X(82+i*60),Y(1716),18);world.add(o);return o});
+const spare=[0,1,2,3].map(i=>{const o=new T.Mesh(ballM.geometry,ballM.material);o.renderOrder=4;o.scale.setScalar(.72);o.position.set(X(82+i*60),Y(1716),18);world.add(o);return o});
 const KX=880,KY=1712;                                     // 發射拉桿：銅座、彈簧、紅球
 const knobSh=plane(GLOW,460,600,{ro:3,color:0,op:.6,to:world,x:X(KX),y:Y(1835)});
 {const m=label(292,372,x=>{x.beginPath();x.roundRect(1,1,290,370,145);x.clip();const b=IM('board'),x0=839,y0=1639;x.drawImage(b,x0,y0,156,78,0,0,292,146);x.drawImage(b,x0,1715,156,3,0,145,292,82);x.drawImage(b,x0,1717,156,78,0,226,292,146)},{ro:4,to:world,x:X(KX),y:Y(1811),z:4});m.redraw()}
@@ -183,42 +184,42 @@ function button(s,y,fn,w=520){const h=w*.24,m=label(w,h,x=>{x.drawImage(IM('butt
 const choose=list=>new Promise(r=>{const bs=list.map(([s,y,w],i)=>button(s,y,()=>{S.tap();bs.forEach(b=>b.kill());r(i)},w))});
 
 // ---- 遊戲狀態 ----
-const G={stall:0,left:4,score:0,total:0,lamps:0,parts:['lantern','cap'],phase:'title'};
+const G={stall:0,left:4,balls:R.BALLS,score:0,total:0,lamps:0,parts:['lantern','cap'],phase:'title'};
 const goal=()=>R.STALLS[Math.min(5,G.stall)].goal;
 let base=0,mult=1,loads=[],timeScale=1,camPush=0,camY=0,pull=0,pulling=null,shots=0,leverCb=null,tapCb=null,moving=0,fever=null,paused=false;
-const keep=()=>{save={stall:G.stall,left:G.left,score:G.score,total:G.total,lamps:G.lamps,parts:G.parts,offset};store()};
+const keep=()=>{save={stall:G.stall,left:G.left,score:G.score,total:G.total,lamps:G.lamps,parts:G.parts,rev:G.rev,balls:G.balls,offset};store()};
 function addBase(n){base+=n;plate.redraw(base,mult);plate.pop=1}
-function spares(n){spare.forEach((o,i)=>o.visible=i<n)}
+function spares(n){const q=G.balls>3;spare.forEach((o,i)=>{o.visible=i<n;o.scale.setScalar(q?.6:.72);o.position.x=X(q?72+i*48:82+i*60)})}
 
-const FXT={lit:['點火！','塞 2 份'],split:['分身！','變兩顆'],hold:['吸住！','甩進高分格'],bounce:['彈開！','再落一次']};
+const FXT={split:['分身！','變兩顆'],hold:['吸住！','甩進高分格'],bounce:['彈開！','再落一次']};
 function onHit(e){const b=e.ball;
  if(e.k==='pin'){pinHot[e.i]=1;const[x,y]=table.pins[e.i];ff.add(X(x),Y(y)+12,20,0,0,.28,110,GOLD,.8);if(fever){if(Math.random()<.5)ff.burst(X(x),Y(y)+12,2,420,GOLD,{s:22,k:1,l:.35})}else b.hits++;S.pin(fever?6+(fever.n++>>2)%11:b.hits,Math.min(1,.4+e.v/9))}
  else if(e.k==='throw'){S.launch(1);partM.forEach((m,i)=>{if(parts[i].t==='magnet'&&parts[i].used)m.hit=1});ff.burst(X(b.x),Y(b.y),20,900,[GOLD,HOT],{k:1,s:40})}
  else if(e.k==='part'){const m=partM[e.i],p=parts[e.i];m.hit=1;ring(X(p.x),Y(p.y),e.fx?230:150,.45,1);ff.burst(X(p.x),Y(p.y),e.fx?22:8,e.fx?900:520,[GOLD,HOT],{k:1,s:38,l:.5});S.part();if(!fever||fever.n%3===0)shake=Math.max(shake,e.fx?9:5);
-  if(e.fx&&!fever){S.lamp(e.fx==='plus'?b.plus/20:3);const t=e.fx==='plus'?['+20','落袋多 '+b.plus+' 分']:FXT[e.fx];popAt(X(p.x),Y(p.y)+(p.cell!=null?150:60),t[0],t[1])}}
+  if(e.fx&&!fever){S.lamp(e.fx==='plus'?b.plus/20:3);const t=e.fx==='plus'?['+20','落袋多 '+b.plus+' 分']:e.fx==='lit'?[b.lit>1?'火更旺！':'點火！',`塞 ${b.lit+1} 份`]:FXT[e.fx];popAt(X(p.x),Y(p.y)+(p.cell!=null?150:60),t[0],t[1])}}
  else if(e.k==='land'){b.dead=1;camHold=.42;const k=e.cell;cellGlow[k].hot=1;
   if(fever){const h=fever.hot.includes(k),v=pts[k]*(h?2:1);feverAdd(v,b);if(h){popup(k,'+'+v);ff.burst(X(b.x),Y(1420+EXT),7,700,[GOLD,HOT],{k:1,s:36,up:500,l:.5})}if(fever.n%2)S.pin(8+k)}
   else{const s=tiles[k].s,c=++cellN[k],v=pts[k]*c+b.plus,top=pts[k]===Math.max(...pts);addBase(v);S.land();popup(k,'+'+v,c>1?c+' 倍':b.plus?'瓶蓋 +'+b.plus:'');drawPts(k);
-   if(top||c>1){S.pair();shake=Math.max(shake,top?20:12);ring(X(CELL[k]),Y(1470+EXT),top?420:280,.6,1);ff.burst(X(CELL[k]),Y(1430+EXT),top?50:24,1100,[GOLD,HOT],{k:1,s:44,up:700,l:.8});if(top)blast(.35,.4)}ff.burst(X(CELL[k]),Y(1430+EXT),12,560,[GOLD,HOT],{k:1,s:34,up:320});const m=tiles[k];tween(.35,q=>m.scale.setScalar(1+.35*Math.sin(Math.PI*q)),ease.lin);loadSym(s,k);if(b.lit){pend++;wait(.22).then(()=>{pend--;loadSym(s,k)})}if(s===R.STAR&&!starTold){starTold=starHint=true;hint('星星是百搭，可當任何圖案',Y(1290),false);wait(3.2).then(()=>{tip.fade=0;starHint=false})}if(!b.clone){moving++;shiftQ=shiftQ.then(()=>wait(.2)).then(()=>{shift();return wait(.42)}).then(()=>{moving--})}}}}
+   if(top||c>1){S.pair();shake=Math.max(shake,top?20:12);ring(X(CELL[k]),Y(1470+EXT),top?420:280,.6,1);ff.burst(X(CELL[k]),Y(1430+EXT),top?50:24,1100,[GOLD,HOT],{k:1,s:44,up:700,l:.8});if(top)blast(.35,.4)}ff.burst(X(CELL[k]),Y(1430+EXT),12,560,[GOLD,HOT],{k:1,s:34,up:320});const m=tiles[k];tween(.35,q=>m.scale.setScalar(1+.35*Math.sin(Math.PI*q)),ease.lin);loadSym(s,k);for(let q=1;q<=b.lit;q++){pend++;wait(.22*q).then(()=>{pend--;loadSym(s,k)})}if(s===R.STAR&&!starTold){starTold=starHint=true;hint('星星是百搭，可當任何圖案',Y(1290),false);wait(3.2).then(()=>{tip.fade=0;starHint=false})}if(!b.clone){moving++;shiftQ=shiftQ.then(()=>wait(.2)).then(()=>{shift();return wait(.42)}).then(()=>{moving--})}}}}
 let starHint=false,starTold=false,pend=0,shiftQ=Promise.resolve();
-const popAt=(x0,y0,a,b)=>{const m=label(420,180,x=>{txt(x,a,210,62,88,theme.gold,{st:'#5a1410',sw:18,max:380});if(b)txt(x,b,210,138,48,'#fff',{st:'#c8170d',sw:13,max:400})},{ro:15,to:field,z:60,x:Math.max(-300,Math.min(230,x0))});m.redraw();tween(1.05,q=>{m.position.y=y0+100*Math.min(1,q*2.2);m.scale.setScalar(q<.15?.5+q*4.6:1.19-.19*Math.min(1,(q-.15)*4));m.material.opacity=Math.min(1,(1-q)*4)},ease.lin).then(()=>{field.remove(m);m.material.map.dispose();m.material.dispose()})};
+const popAt=(x0,y0,a,b)=>{const m=label(560,210,x=>{txt(x,a,280,66,96,theme.gold,{st:'#5a1410',sw:18,max:520});if(b)txt(x,b,280,158,66,'#fff',{st:'#c8170d',sw:16,max:530})},{ro:15,to:field,z:60,x:Math.max(-235,Math.min(165,x0))});m.redraw();tween(1.05,q=>{m.position.y=y0+100*Math.min(1,q*2.2);m.scale.setScalar(q<.15?.5+q*4.6:1.19-.19*Math.min(1,(q-.15)*4));m.material.opacity=Math.min(1,(1-q)*4)},ease.lin).then(()=>{field.remove(m);m.material.map.dispose();m.material.dispose()})};
 const popup=(k,a,b)=>popAt(X(CELL[k]),Y(1400+EXT),a,b);
 function loadSym(s,k){pend++;const m=plane(tex.sym,118,118,{uv:cell(s),ro:14,to:world,z:40}),x0=X(CELL[k]),x1=X(497),y1=Y(140),s0=sc;
  tween(.62,q=>{m.position.set(lerp(x0,x1,q)+Math.sin(Math.PI*q)*(x0<0?-110:110),lerp(TY+s0,y1,q),40);m.scale.setScalar(lerp(1.15,.42,q));if(Math.random()<.6)fx.add(m.position.x,m.position.y,30,0,0,.35,60,GOLD,.6)},ease.io).then(()=>{world.remove(m);loads.push(s);pend--;setFaces(R.faces(loads));S.load(loads.length);minis.forEach((r,i)=>r.v+=9+i*2);fx.burst(x1,y1,14,480,[GOLD,HOT],{k:1,s:30});const a=mini.odds||odds([]),z=odds(loads);mini.odds=z;tween(.45,q=>{oddsL.redraw(lerp(a,z,q));oddsL.scale.setScalar(1+.16*Math.sin(Math.PI*q))},ease.lin)})}
 
 // ---- 射一顆 ----
-async function launch(p){G.phase='fly';shots++;spares(R.BALLS-shots);pull=0;S.launch(p);laneBall.visible=true;tip.fade=arrow.fade=0;
+async function launch(p){G.phase='fly';shots++;spares(G.balls-shots);pull=0;S.launch(p);laneBall.visible=true;tip.fade=arrow.fade=0;
  const path=[[978,1610],[978,420],[966,320],[925,262],[B.sx,B.sy]];
  await tween(lerp(.34,.22,p),k=>{let q,a,b;if(k<.72){q=k/.72;a=path[0];b=path[1]}else{const j=(k-.72)/.28*3,i=Math.min(2,j|0);q=j-i;a=path[1+i];b=path[2+i]}laneBall.position.set(X(lerp(a[0],b[0],q)),Y(lerp(a[1],b[1],q)),20);fx.add(laneBall.position.x,laneBall.position.y,18,0,0,.25,46,HOT,.5)},ease.lin);
- laneBall.visible=false;topHold=shots<R.BALLS?.75:0;table.shoot(p,{hits:0})}
+ laneBall.visible=false;topHold=shots<G.balls?.75:0;table.shoot(p,{hits:0})}
 // 三顆都射完後，等檯面清空、圖案帶移完
 async function settle(){while(table.balls.length>1)await wait(.03);
  const b=table.balls[0];let on=false;const top=Math.max(...pts),want=[0,1,2,3,4,5].filter(k=>pts[k]===top||cellN[k]);
  while(table.balls.length){if(!on&&b&&!b.dead&&b.y>1190+EXT&&want.some(k=>Math.abs(b.x-CELL[k])<100)){on=true;S.riser(1.1);duck(.35);tween(.22,k=>{timeScale=lerp(1,.3,k);camPush=.10*k;camY=Y(1400)*.10*k;over.material.uniforms.a.value=.5*k;over.material.uniforms.r.value=520})}await wait(.02)}
  if(on){await wait(.45);duck(1,.4);tween(.35,k=>{camPush=.10*(1-k);camY=Y(1400)*.10*(1-k);over.material.uniforms.a.value=.5*(1-k)}).then(()=>over.material.uniforms.r.value=0);timeScale=1;await wait(.36)}
  while(moving)await wait(.03);await wait(.1)}
-function askPull(){return new Promise(r=>{G.phase='aim';laneBall.visible=true;spares(R.BALLS-shots-1);laneBall.position.set(X(978),Y(1610),20);leverCb=p=>{leverCb=null;r(p)}})}
-function hint(s,y=Y(1290),a=true){tip.redraw(s);tip.position.y=y;tip.fade=1;arrow.fade=a?1:0}
+function askPull(){return new Promise(r=>{G.phase='aim';laneBall.visible=true;spares(G.balls-shots-1);laneBall.position.set(X(978),Y(1610),20);leverCb=p=>{leverCb=null;r(p)}})}
+function hint(s,y=Y(1290),a=true){tip.redraw(s);tip.scale.setScalar(1.3);tip.position.y=y;tip.fade=1;arrow.fade=a?1:0}
 
 // ---- 拉霸開獎 ----
 const miniAt={x:X(497),y:Y(140),s:.066};let unitOn=0;
@@ -239,17 +240,21 @@ async function morph(res,sym){const ids=[0,1,2].filter(i=>res[i]===R.STAR),pic=(
  S.part();shake=Math.max(shake,12);a.forEach(o=>{unit.remove(o.m);o.m=pic(o.i,sym);const x=unit.scale.x*o.m.position.x;fx.burst(x,unit.position.y,26,900,[GOLD,HOT],{k:1,s:42,g:0,l:.6});ring(x,unit.position.y,260,.45)});
  await tween(.34,k=>a.forEach(o=>o.m.scale.set(Math.max(.01,k),lerp(1.22,1,k),1)),ease.back);a.forEach(o=>{o.f[o.at]=sym;unit.remove(o.m)});
  await wait(.3);tween(.25,k=>wildT.material.opacity=1-k)}
-async function slot(){G.phase='slot';const f=R.faces(loads),res=self.__force||R.spin(f);self.__force=null;while(pend)await wait(.05);
+let spinTold=false;
+async function reels(res){
  // 三輪一起轉，按一下停一輪；結果在開轉前就由機率抽好，按的快慢不影響
  let n=0,at=0;const hitB=()=>{if(n>=3)return;n++;at=clock;spinCap.redraw(n);S.lever();shake=Math.max(shake,8);tween(.06,k=>press=k).then(()=>tween(.2,k=>press=1-k,ease.back));ring(0,Y(1240),400,.4);fx.burst(0,Y(1240),14,800,[GOLD,HOT],{k:1,s:32,g:0})};
  const need=async i=>{at=clock;while(n<=i){if(clock-at>7)hitB();await wait(.02)}};
- bigs.forEach((r,i)=>tween(.5+i*.05,k=>{r.v=lerp(1.5,34+i*2.3,k)},ease.in));await unitIn();duck(.55);tip.fade=arrow.fade=0;if(G.stall===0&&G.left===3)hint('按一下，停一輪',Y(925),false);
+ bigs.forEach((r,i)=>tween(.5+i*.05,k=>{r.v=lerp(1.5,34+i*2.3,k)},ease.in));await unitIn();duck(.55);tip.fade=arrow.fade=0;if(!spinTold){spinTold=true;hint('按一下，停一輪',Y(925),false)}
  spinCap.redraw(0);await spinIn();tapCb=hitB;
  await need(0);tip.fade=0;await stopReel(0,res[0],.38);await need(1);await stopReel(1,res[1],.4);const j=R.judge(res),hot=R.reach(res[0],res[1]);
  if(hot){n=2;spinCap.redraw(2);winGlow[0].t=winGlow[1].t=.75;S.riser(2.5);duck(.18);slam('w-reach',Y(925),.6,{shake:10});tween(.9,k=>{camPush=lerp(.035,.115,k);camY=lerp(0,Y(505)*.10,k);over.material.uniforms.a.value=lerp(.66,.84,k)},ease.io);
   let go=true;(async()=>{while(go){S.beat();shake=Math.max(shake,4);await wait(.52)}})();await need(2);tapCb=null;spinOut();await stopReel(2,res[2],1.9);go=false}
  else{await need(2);tapCb=null;spinOut();await stopReel(2,res[2],.42)}
  duck(1,.4);if(hot)tween(.5,k=>{camPush=lerp(.115,.035,k);camY=lerp(Y(505)*.10,0,k);over.material.uniforms.a.value=lerp(.84,.66,k)});
+ return j}
+async function slot(){G.phase='slot';const f=R.faces(loads),res=self.__force||R.spin(f);self.__force=null;while(pend)await wait(.05);
+ const j=await reels(res);
  if(j.kind>1&&j.sym!==R.STAR&&res.includes(R.STAR))await morph(res,j.sym);
  mult=j.mul;
  if(j.kind===3){winGlow.forEach(w=>w.t=1);S.triple();blast(.75,.6);shake=26;ring(0,Y(505),900,.8);for(let q=0;q<3;q++)wait(q*.16).then(()=>fx.burst(rand(-330,330),Y(505),44,1500,theme.confetti,{k:2,s:24,up:900,l:1.7,d:1.1}));plate.redraw(base,mult,1);plate.pop=2;await slam('w-triple',Y(960),1.05)}
@@ -293,34 +298,62 @@ async function runFever(dbl){G.phase='fever';tip.fade=arrow.fade=0;music(null,.0
  const from=G.score;G.score+=sum;G.total+=sum;await Promise.race([wait(1.5),new Promise(r=>tapCb=r)]);tapCb=null;live=false;signOut();music('stall',.8);tween(.5,k=>hud.redraw(lerp(from,G.score,k)));
  tween(.5,k=>L.a.value=lerp(.55,.66,k));G.lamps=0;lamps.forEach(l=>{l.c.renderOrder=l.g.renderOrder=4;tween(.5,k=>l.k=1-k)});await wait(.2);await unitOut();L.c.value.set(.02,.03,.07)}
 
+// ---- 最後一搏：每局第一次沒達標時，跟香腸攤老闆擲十八啦，贏了續命 ----
+let duel=null,duelP=null,holdCb=null;
+const loadDuel=()=>duelP??=Promise.all(theme.later.map(k=>tex[k]||loadTex(k))).then(()=>{const im=IM('w-18');words['w-18']=plane(tex['w-18'],860,860*im.height/im.width,{ro:15,op:0,z:120});words['w-18'].visible=false;
+ duel=makeDuel({scene,tex,plane,label,txt,theme,view,fx,GLOW,GOLD,HOT,rand,bump:v=>shake=Math.max(shake,v)});covers.push(duel.fit);duel.fit();theme.later.forEach(k=>gl.initTexture(tex[k]))}).catch(()=>{duelP=null});
+const tapOr=t=>Promise.race([wait(t),new Promise(r=>tapCb=r)]).then(()=>tapCb=null);
+const holdThrow=down=>new Promise(r=>{let on=false;holdCb={down(){if(!on){on=true;down()}},up(){if(on){holdCb=null;r()}}}});
+async function revive(){G.phase='revive';await loadDuel();if(!duel)await loadDuel();if(!duel)return false;                       // 圖載不到就照常收攤
+ if(!G.rev?.m)G.rev=self.__duel||R.duel();keep();                                           // 骰子先擲好並存檔：中途離開再回來，結果一樣
+ S.miss();music(null,.7);tween(.4,k=>over.material.uniforms.a.value=.66*k);signT.redraw('最後一搏',null,'擲骰子贏老闆就續命');await signIn(260);await tapOr(1.4);signOut();
+ const{win,p}=await duel.run(G.rev,{tap:tapOr,hold:holdThrow,async enter(){await curtain(true,.7);duel.g.visible=true;fx.o.renderOrder=14.97;over.material.uniforms.a.value=0;music('stall',.8);duck(.45);S.sizzle();await curtain(false,.8);await slam('w-18',Y(700),.7)}});
+ G.rev=true;if(win)G.left+=R.REVIVE_ROUNDS;keep();
+ if(win){S.boom();S.triple();blast(.9,.6);shake=32;for(let q=0;q<4;q++)wait(q*.15).then(()=>fx.burst(rand(-340,340),Y(600),50,1600,theme.confetti,{k:2,s:26,up:900,l:1.9,d:1.1}));if(p>=12)await slam('w-18',Y(700),.9);else await wait(1.3);
+  signT.redraw('續命成功',`+${R.REVIVE_ROUNDS} 輪`,'同一攤，分數保留');await signIn(Y(1290));hud.redraw(G.score);S.pair();await tapOr(1.6);signOut()}
+ else{S.miss();S.haha();await tapOr(2)}
+ await curtain(true,.7);duel.g.visible=false;fx.o.renderOrder=6;duck(1);await curtain(false,.8);return win}
+
+// ---- 三顆星星：往後每輪多一顆彈珠，直到收攤 ----
+async function moreBalls(){G.balls=R.STAR_BALLS;tween(.4,k=>over.material.uniforms.a.value=.66*k);signT.redraw('三顆星星加碼',`${G.balls} 顆彈珠`,'往後每輪都多一顆，直到收攤');S.riser(.5);await signIn(260);S.triple();blast(.5);fx.burst(0,260,50,1300,theme.confetti,{k:2,s:26,up:600,l:1.8});await tapOr(1.9);
+ signOut();tween(.4,k=>over.material.uniforms.a.value=.66*(1-k));spares(G.balls);const o=spare[G.balls-1],x1=o.position.x,y1=o.position.y,z1=o.scale.x;S.whoosh();
+ await tween(.6,k=>{o.position.set(lerp(0,x1,k),lerp(260,y1,k)+Math.sin(Math.PI*k)*220,18);o.scale.setScalar(lerp(2.2,z1,k));fx.add(o.position.x,o.position.y,20,0,0,.35,90,GOLD,.9)},ease.io);S.land();ring(x1,y1,170,.4);fx.burst(x1,y1,20,600,[GOLD,HOT],{k:1,s:36})}
+
 // ---- 一攤、換攤 ----
 async function playStall(){while(G.left>0&&G.score<goal()){
-  keep();parts.forEach(p=>p.used=0);base=0;mult=1;loads=[];resetPts();shots=0;mini.odds=odds([]);setFaces(R.faces([]));oddsL.redraw(mini.odds);plate.redraw(0,1);hud.redraw(G.score);spares(3);G.left--;hud.redraw(G.score);
-  for(let i=0;i<R.BALLS;i++){if(G.stall===0&&G.left===3)hint(['按住畫面往下拉，放開就發射','不用等，馬上可以射下一顆','再進同一格，分數加倍'][i],Y(1290),i===0);
+  keep();parts.forEach(p=>p.used=0);base=0;mult=1;loads=[];resetPts();shots=0;mini.odds=odds([]);setFaces(R.faces([]));oddsL.redraw(mini.odds);plate.redraw(0,1);hud.redraw(G.score);spares(G.balls);G.left--;hud.redraw(G.score);
+  for(let i=0;i<G.balls;i++){if(G.stall===0&&G.left===3)hint(['按住畫面往下拉，放開就發射','不用等，馬上可以射下一顆','再進同一格，分數加倍'][i],Y(1290),i===0);
    const p=await askPull();await launch(p)}
   await settle();
-  const j=await slot();if(j.fever||G.lamps>=R.LAMPS)await runFever(j.fever);else await unitOut();plate.redraw(0,1)}
+  const j=await slot();if(j.fever||G.lamps>=R.LAMPS)await runFever(j.fever);else await unitOut();plate.redraw(0,1);if(j.fever&&G.balls<R.STAR_BALLS)await moreBalls()}
  return G.score>=goal()}
 async function toPick(){G.phase='menu';for(let i=0;i<4;i++)wait(i*.12).then(()=>fx.burst(rand(-350,350),Y(500),40,1500,theme.confetti,{k:2,s:26,up:700,l:1.8,d:1.1}));S.triple();blast(.5);await slam('w-clear',Y(760),.9);
- const left=G.left,kinds=Object.keys(R.PARTS).filter(k=>k!=='rubber'||G.parts.filter(p=>p==='rubber').length<2).sort(()=>Math.random()-.5).slice(0,3);G.stall++;G.left=R.ROUNDS;G.score=0;
+ const left=G.left,kinds=Object.keys(R.PARTS).filter(k=>R.have(G.parts,k)<R.PARTS[k].max).sort(()=>Math.random()-.5).slice(0,3);G.stall++;G.left=R.ROUNDS;G.score=0;
  await curtain(true);for(let i=0;i<left&&G.lamps<R.LAMPS-1;i++){lamps[G.lamps++].k=1}
  signT.redraw('選一個零件',null,left?`提早過關，多亮 ${left} 顆燈`:'裝到你的檯子上');signG.scale.setScalar(.82);signIn(520);await wait(.3);
- const cards=kinds.map((t,i)=>{const p=R.PARTS[t],g=new T.Group(),W=310,H=481;g.position.set((i-1)*326,-1500,160);scene.add(g);plane(tex.card,W,H,{ro:18,to:g});plane(tex.parts,190,190,{uv:cell(p.i),ro:19,to:g,y:118});
-  const l=label(W,H,x=>{txt(x,p.n,W/2,H*.772,34,theme.ink,{max:190});x.font=`900 32px ${FONT}`;x.fillStyle='#4a1a10';const a=p.d.split('|');a.forEach((q,n)=>x.fillText(q,W/2,H*.49+n*40))},{ro:19,to:g});l.redraw();wait(i*.09).then(()=>{S.whoosh();tween(.55,k=>{g.position.y=lerp(-1500,-190,k);g.rotation.z=(1-k)*(i-1)*-.5},ease.soft)});return{g,t,W,H}});
- await wait(.75);const c=await new Promise(r=>cards.forEach(c=>{c.b={x:c.g.position.x,y:-190,w:c.W,h:c.H,fn:()=>{cards.forEach(q=>buttons.splice(buttons.indexOf(q.b),1));r(c)}};buttons.push(c.b)}));
- S.part();cards.forEach((q,i)=>{if(q!==c)tween(.4,k=>{q.g.position.y=lerp(-190,-1600,k);q.g.rotation.z=k*(i-1)*.6},ease.in).then(()=>scene.remove(q.g))});
- const x0=c.g.position.x;fx.burst(x0,-60,20,700,[GOLD,HOT],{k:1,s:40});G.parts.push(c.t);newTable(G.parts.length-1);resetTiles();resetPts();hud.redraw(0);plate.redraw(0,1);spares(3);oddsL.redraw(odds([]));setFaces(R.faces([]));keep();
- signOut();const z=parts.at(-1);camTo=sc=Math.max(0,Math.min(EXT,z.y-900));const zy=Y(z.y)+sc,part=plane(tex.parts,190,190,{uv:cell(R.PARTS[c.t].i),ro:21,x:x0,y:-72,z:200});
- tween(.4,k=>{c.g.scale.setScalar(1-k);c.g.rotation.y=k*2.4},ease.in).then(()=>scene.remove(c.g));await tween(.5,k=>{part.position.set(lerp(x0,0,k),lerp(-72,120,k),200);part.scale.setScalar(lerp(1,1.9,k));part.rotation.z=-.3*Math.sin(Math.PI*k)},ease.soft);
+ // 橫式大卡：左邊零件、右邊名稱和說明
+ const mid=(kinds.length-1)/2,cards=kinds.map((t,i)=>{const p=R.PARTS[t],two=R.have(G.parts,t)>0,g=new T.Group(),W=960,H=318,y=-255-(i-mid)*340,d=i%2?1:-1;g.position.set(d*1300,y,160);scene.add(g);
+  const l=label(W,H,x=>{const im=IM('card'),w=im.width,h=im.height,c=w*.13,C=46,sy=h*.13,ey=h*.60;                 // 直式卡切九塊，拉成橫式
+    const ys=[[0,c,0,C],[sy,ey-sy,C,H-2*C],[h-c,c,H-C,C]],xs=[[0,c,0,C],[c,w-2*c,C,W-2*C],[w-c,c,W-C,C]];
+    for(const[a,b,e,f]of ys)for(const[q,u,z,v]of xs)x.drawImage(im,q,a,u,b,z,e,v+.5,f+.5);
+    const f=p[two&&p.d2?'d2':'d'].split('|');x.textAlign='left';txt(x,p.n,318,82,64,'#a3180e',{al:'left',max:two?360:560});f.forEach((q,n)=>txt(x,q,318,166+n*74,60,'#3a120b',{al:'left',max:596}));
+    if(two){x.fillStyle='#b5190f';x.strokeStyle='#ffd98a';x.lineWidth=5;x.beginPath();x.roundRect(W-218,48,168,64,32);x.fill();x.stroke();txt(x,'第 2 個',W-134,81,38,'#fff3d6',{max:140})}},{ro:18,to:g,q:1.3});l.redraw();
+  plane(tex.parts,258,258,{uv:cell(p.i),ro:19,to:g,x:-W/2+170,y:0});
+  wait(i*.09).then(()=>{S.whoosh();tween(.55,k=>{g.position.x=d*1300*(1-k);g.rotation.z=(1-k)*d*-.18},ease.soft)});return{g,t,W,H,d,y}});
+ await wait(.75);const c=await new Promise(r=>cards.forEach(c=>{c.b={x:0,y:c.y,w:c.W,h:c.H,fn:()=>{cards.forEach(q=>buttons.splice(buttons.indexOf(q.b),1));r(c)}};buttons.push(c.b)}));
+ S.part();cards.forEach(q=>{if(q!==c)tween(.4,k=>{q.g.position.x=q.d*1300*k;q.g.rotation.z=k*q.d*-.2},ease.in).then(()=>scene.remove(q.g))});
+ const x0=-310,y0=c.y;fx.burst(x0,y0,20,700,[GOLD,HOT],{k:1,s:40});G.parts.push(c.t);newTable(G.parts.length-1);resetTiles();resetPts();hud.redraw(0);plate.redraw(0,1);spares(G.balls);oddsL.redraw(odds([]));setFaces(R.faces([]));keep();
+ signOut();const z=parts.at(-1);camTo=sc=Math.max(0,Math.min(EXT,z.y-900));const zy=Y(z.y)+sc,part=plane(tex.parts,190,190,{uv:cell(R.PARTS[c.t].i),ro:21,x:x0,y:y0,z:200});
+ tween(.4,k=>{c.g.scale.setScalar(1-k);c.g.rotation.y=k*2.4},ease.in).then(()=>scene.remove(c.g));await tween(.5,k=>{part.position.set(lerp(x0,0,k),lerp(y0,120,k),200);part.scale.setScalar(lerp(1,1.9,k));part.rotation.z=-.3*Math.sin(Math.PI*k)},ease.soft);
  tween(.9,k=>{world.scale.setScalar(lerp(1.10,1,k))},ease.out);const open=curtain(false,.95);await wait(.34);await tween(.42,k=>{part.position.set(lerp(0,X(z.x),k),lerp(120,zy,k),lerp(200,12,k));part.scale.setScalar(lerp(1.9,z.cell!=null?.87:1.03,k))},ease.in);
- scene.remove(part);const m=partM.at(-1);m.visible=m.sh.visible=true;m.hit=1.6;S.slam();shake=16;ring(X(z.x),zy,300,.5);fx.burst(X(z.x),zy,26,800,[GOLD,HOT],{k:1,s:40});hint(R.PARTS[z.t].s,Y(1290),false);await open;signG.scale.setScalar(1);await Promise.race([wait(1.7),new Promise(r=>tapCb=r)]);tapCb=null;tip.fade=0;camTo=null}
+ scene.remove(part);const m=partM.at(-1);m.visible=m.sh.visible=true;m.hit=1.6;S.slam();shake=16;ring(X(z.x),zy,300,.5);fx.burst(X(z.x),zy,26,800,[GOLD,HOT],{k:1,s:40});hint(R.have(G.parts,z.t)>1?R.PARTS[z.t].s2:R.PARTS[z.t].s,Y(1290),false);await open;signG.scale.setScalar(1);await Promise.race([wait(1.7),new Promise(r=>tapCb=r)]);tapCb=null;tip.fade=0;camTo=null}
 async function ending(win){G.phase='menu';if(G.total>best)best=G.total;save=null;store();
  if(win){S.triple();blast(.7);for(let i=0;i<6;i++)wait(i*.2).then(()=>{S.pop();fx.burst(rand(-380,380),Y(rand(200,700)),44,1300,theme.confetti,{k:2,s:28,up:600,l:2})});await slam('w-clear',Y(760),.9)}
  else{S.miss();music(null,.6);await slam('w-over',Y(760),.9)}
  tween(.4,k=>over.material.uniforms.a.value=.7*k);signT.redraw(win?'六攤全破！':`${R.STALLS[G.stall].n}　還差 ${fmt(goal()-G.score)} 分`,fmt(G.total),G.total>=best&&G.total?'新紀錄！':`最高紀錄 ${fmt(best)}`);await signIn(260);S.pair();
  await choose([['再玩一次',-170]]);signOut();await curtain(true,.7);over.material.uniforms.a.value=0;fresh();music('stall');tween(.9,k=>world.scale.setScalar(lerp(1.10,1,k)));await curtain(false,.9)}
-function fresh(o){Object.assign(G,{stall:0,left:R.ROUNDS,score:0,total:0,lamps:0,parts:['lantern','cap']},o||{});offset=o?.offset??(Math.random()*10|0);newTable();resetTiles();resetPts();lamps.forEach((l,i)=>l.k=i<G.lamps?1:0);loads=[];setFaces(R.faces([]));mini.odds=odds([]);oddsL.redraw(mini.odds);hud.redraw(G.score);plate.redraw(0,1);spares(3)}
-async function game(){for(;;){const ok=await playStall();if(!ok)await ending(false);else if(G.stall>=5){await ending(true)}else await toPick()}}
+function fresh(o){Object.assign(G,{stall:0,left:R.ROUNDS,score:0,total:0,lamps:0,rev:false,balls:R.BALLS,parts:['lantern','cap']},o||{});G.parts=R.trim(G.parts);offset=o?.offset??(Math.random()*10|0);newTable();resetTiles();resetPts();lamps.forEach((l,i)=>l.k=i<G.lamps?1:0);loads=[];setFaces(R.faces([]));mini.odds=odds([]);oddsL.redraw(mini.odds);hud.redraw(G.score);plate.redraw(0,1);spares(G.balls)}
+async function game(){wait(2).then(loadDuel);for(;;){const ok=await playStall();if(!ok&&G.rev!==true&&await revive())continue;if(!ok)await ending(false);else if(G.stall>=5){await ending(true)}else await toPick()}}
 
 // ---- 輸入 ----
 const ray=new T.Vector3();
@@ -329,14 +362,15 @@ let tilt=0,knobAuto=0;
 addEventListener('pointerdown',e=>{unlock();if(!document.getElementById('menu').hidden)return;const p=toWorld(e);
  for(const b of buttons)if(Math.abs(p.x-b.x)<b.w/2+12&&Math.abs(p.y-b.y)<b.h/2+12){b.fn();return}
  if(G.phase!=='title'&&G.phase!=='menu'&&p.x<X(130)&&p.y>Y(110)){menu(true);return}
+ if(holdCb){holdCb.down();return}
  if(tapCb){const f=tapCb;f();return}
  pulling={y:p.y,x:p.x,id:e.pointerId,n:0}});
 addEventListener('pointermove',e=>{if(!pulling||e.pointerId!==pulling.id)return;const p=toWorld(e);if(fever){tilt=Math.max(-1,Math.min(1,(p.x-pulling.x)/260));return}
  if(leverCb&&G.phase==='aim'){const v=Math.max(0,Math.min(1,(pulling.y-p.y-14)/330)),n=v*14|0;if(n!==pulling.n){pulling.n=n;S.pull()}pull=v}});
-const up=()=>{if(!pulling)return;pulling=null;tilt=0;if(G.phase==='aim'&&leverCb){if(pull>.05)leverCb(pull);else pull=0}};
-addEventListener('pointerup',up);addEventListener('pointercancel',()=>{pulling=null;pull=0;tilt=0});
+const up=()=>{holdCb?.up();if(!pulling)return;pulling=null;tilt=0;if(G.phase==='aim'&&leverCb){if(pull>.05)leverCb(pull);else pull=0}};
+addEventListener('pointerup',up);addEventListener('pointercancel',()=>{holdCb?.up();pulling=null;pull=0;tilt=0});
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat)return;if(tapCb)tapCb();else if(G.phase==='aim'&&leverCb){unlock();const t0=performance.now();const f=()=>{pull=Math.min(1,(performance.now()-t0)/1100)};const iv=setInterval(f,16);addEventListener('keyup',()=>{clearInterval(iv);if(leverCb&&pull>.05)leverCb(pull)},{once:true})}});
+addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat)return;if(holdCb){unlock();holdCb.down();addEventListener('keyup',()=>holdCb?.up(),{once:true})}else if(tapCb)tapCb();else if(G.phase==='aim'&&leverCb){unlock();const t0=performance.now();const f=()=>{pull=Math.min(1,(performance.now()-t0)/1100)};const iv=setInterval(f,16);addEventListener('keyup',()=>{clearInterval(iv);if(leverCb&&pull>.05)leverCb(pull)},{once:true})}});
 const menuEl=document.getElementById('menu'),sndB=document.getElementById('snd');
 function menu(on){paused=on;menuEl.hidden=!on;sndB.textContent=snd.on?'聲音：開':'聲音：關';if(on)duck(.25);else duck(1)}
 document.getElementById('go').onclick=()=>menu(false);sndB.onclick=()=>{toggle();sndB.textContent=snd.on?'聲音：開':'聲音：關'};
@@ -374,7 +408,7 @@ function follow(dt){const L=table?table.balls.filter(b=>!b.dead):[];camHold-=dt;
  else if(L.length===0||camHold>0)to=sc;
  if(sc>420&&G.phase==='aim'&&!starHint)tip.fade=arrow.fade=0;to=Math.max(0,Math.min(EXT,to));sc+=(to-sc)*(1-Math.exp(-dt*k));field.position.y=sc;
  if(stripD){stripD=false;strip.redraw()}const o=Math.max(0,Math.min(1,(EXT-260-sc)/240))*(G.phase==='aim'||G.phase==='fly'?1:0);strip.material.opacity=lerp(strip.material.opacity,o,1-Math.exp(-dt*12));strip.visible=strip.material.opacity>.01}
-function draw(dt){follow(dt);
+function draw(dt){follow(dt);duel?.tick(dt);
  const al=acc*120;let n=0,pl=0;for(const b of table?table.balls:[]){const x=X(lerp(b.px,b.x,al)),y=Y(lerp(b.py,b.y,al)),z=b.fly>0?1+.5*Math.sin(Math.PI*b.fly/.62):1;ballM.setMatrixAt(n,M4.makeScale(z,z,z).setPosition(x,y,20));ballSh.setMatrixAt(n,M4.makeTranslation(x+12*z*z,y-22*z*z,1));ballM.setColorAt(n,b.lit?col.setRGB(2.2,.85,.3):col.setRGB(1,1,1));n++;
   ff.add(x,y,14,0,0,fever?.16:.24,fever?50:62,b.lit?[1,.45,.12]:fever?GOLD:[.9,.92,1],fever?.5:.34);if(b.lit&&!fever)ff.add(x+rand(-14,14),y+rand(0,20),24,rand(-30,30),rand(60,220),.4,rand(40,80),pick([HOT,[1,.4,.1],GOLD]),.8);
   if(b.plus&&pl<plusL.length){const m=plusL[pl++];if(m.v!==b.plus){m.v=b.plus;m.redraw(b.plus)}m.visible=true;m.position.set(x,y+58,40)}
@@ -384,12 +418,12 @@ function draw(dt){follow(dt);
  let ch=false;for(let i=0;i<pinM.count;i++)if(pinHot[i]>0){pinHot[i]=Math.max(0,pinHot[i]-dt*3.2);const h=pinHot[i];pinM.setColorAt(i,col.setRGB(1+h*3,1+h*2.6,1+h*1.6));ch=true}if(ch)pinM.instanceColor.needsUpdate=true;
  partM.forEach(m=>{m.hit=Math.max(0,m.hit-dt*3.4);m.scale.setScalar(1+.24*m.hit*Math.sin(m.hit*9+1.5));const v=(m.dim||1)*(1+m.hit*.8);m.material.color.setRGB(v,v,v)});
  cellGlow.forEach((g,k)=>{g.hot=Math.max(0,(g.hot||0)-dt*2);const f=fever?.hot.includes(k)?.75+.25*Math.sin(clock*11):0;g.material.opacity=Math.max(g.hot*.9,f);const b=beams[k].material;b.opacity=lerp(b.opacity,f*.8,1-Math.exp(-dt*9))});
- const fo=1-Math.exp(-dt*5);strings.forEach(m=>{m.lv=lerp(m.lv||0,fever?1:0,fo);m.material.opacity=m.lv*(.62+.38*Math.sin(clock*9+m.i*2.1))});
+ const fo=1-Math.exp(-dt*5),bt=fever?beatAt(clock):0;strings.forEach(m=>{m.lv=lerp(m.lv||0,fever?1:0,fo);m.material.opacity=m.lv*(fever?.3+.7*Math.exp(-3.2*((bt+(m.i%2)*.5)%1)):.62)});
  minis.forEach((r,i)=>{r.v=lerp(r.v,G.phase!=='slot'&&!fever&&table?.balls.length?3.2:.35,1-Math.exp(-dt*3));r.o+=r.v*dt;r.u.o.value=r.o;r.u.b.value=Math.min(.8,Math.max(0,r.v-2.5)*.06)});
  bigs.forEach(r=>{if(!r.lock){r.o+=r.v*dt;r.u.b.value=r.v>3?Math.min(1.7,r.v*.05):0}r.u.o.value=r.o});
  winGlow.forEach((w,i)=>{w.t=unit.visible?w.t||0:0;w.material.opacity=lerp(w.material.opacity,w.t*(.42+.16*Math.sin(clock*10+i)),1-Math.exp(-dt*12))});
  if(unit.kick>0){unit.kick=Math.max(0,unit.kick-dt*9);unit.position.x=Math.sin(clock*60)*4*unit.kick}
- if(fever){fever.t+=dt;if(fever.dirty){fever.dirty=false;plate.redraw(fever.sum);plate.pop=.8}lamps.forEach((l,i)=>l.k=.9+.6*Math.sin(clock*14+i*1.1));if(Math.random()<dt*18)fx.add(rand(-500,500),Y(rand(180,1300)),20,0,-60,.7,rand(30,70),pick(theme.confetti),.8,1)}
+ if(fever){fever.t+=dt;if(fever.dirty){fever.dirty=false;plate.redraw(fever.sum);plate.pop=.8}lamps.forEach((l,i)=>l.k=.45+1.15*Math.exp(-3*((bt+(i%2)*.5)%1)));if(Math.random()<dt*18)fx.add(rand(-500,500),Y(rand(180,1300)),20,0,-60,.7,rand(30,70),pick(theme.confetti),.8,1)}
  plate.pop=Math.max(0,(plate.pop||0)-dt*5);plate.scale.setScalar(1+.12*plate.pop);drawLamps();
  const pk=pull*78+knobAuto;const ky=KY+pk*2.05;knob.position.set(X(KX),Y(ky),26);const s0=ky+85,s1=Math.max(s0+24,1925);spring.scale.set(1.5,(s1-s0)/220,1);spring.position.set(X(KX),Y((s0+s1)/2),20);if(spinB.visible)drawSpin();spring.visible=true;if(G.phase==='aim')laneBall.position.set(X(978),Y(1590+pull*24),20);
  const v0=shotV(pull);aimDots.forEach((d,i)=>{const t=.03+i*.045,x=B.sx-v0*t*100,y=B.sy+(.3*t+GRAV/2*t*t)*100;d.material.opacity=G.phase==='aim'&&pull>.05&&x>40?.85*(1-i/11):0;d.position.set(X(x),Y(y),16)});
@@ -403,7 +437,7 @@ function draw(dt){follow(dt);
 resetTiles();fresh();fit();
 const title=plane(tex.title,1024,1824,{ro:22,z:250});covers.push(()=>{const s=Math.max(view.w/1024,view.h/1824)*(1-250/view.D)*1.02;title.base=s;title.scale.setScalar(s);title.position.set(0,view.cy,250)});fit();
 unit.visible=true;curtains.forEach(m=>m.visible=true);Object.values(words).forEach(m=>m.visible=true);signG.visible=true;cam.layers.enableAll();gl.compile(scene,cam);Object.values(tex).forEach(t=>gl.initTexture(t));paint();unit.visible=false;curtains.forEach(m=>m.visible=false);Object.values(words).forEach(m=>m.visible=false);signG.visible=false;
-self.__g={G,step,table:()=>table,launch:p=>leverCb?.(p),buttons,view,fx,lamps,get tap(){return tapCb},setLamps(n){G.lamps=n;lamps.forEach((l,i)=>l.k=i<n?1:0)},info:()=>gl.info.render,pause(v){paused=v},draw(){paint()},get sc(){return sc},parts:()=>parts};
+self.__g={G,step,table:()=>table,launch:p=>leverCb?.(p),buttons,view,fx,lamps,get tap(){return tapCb},get hold(){return holdCb},setLamps(n){G.lamps=n;lamps.forEach((l,i)=>l.k=i<n?1:0)},info:()=>gl.info.render,pause(v){paused=v},draw(){paint()},get sc(){return sc},parts:()=>parts};
 requestAnimationFrame(t=>{last=t;frameLoop(t)});say.remove();
 if(!new URLSearchParams(location.search).has('manual'))0;
 const yb=()=>view.cy-view.h*.36;
