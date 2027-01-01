@@ -5,7 +5,7 @@ const ORD=['mochi','magnet','rubber','cap','lantern'],PT=[0,1,2,3,4,5].map(i=>['
 const PV=R.points(),W=PV.map(v=>1+v/60);
 for(const skill of[0,1]){const q=PT.map(()=>({s:[],tri:0,pair:0,n:0,rch:0}));let win=0;const reach=Array(7).fill(0);
  const E=TB.map(tb=>tb.map(b=>{const c=Array(6).fill(0);b.forEach(f=>f.land.forEach(l=>c[l.k]+=1/b.length));return c}));
- for(let g=0;g<RUN;g++){let o=Math.random()*10|0,lamps=0,st=0,nb=3,rev=1,bonus=0;for(;st<6;st++){reach[st]++;let tot=0,used=0,R4=4;for(let r=0;r<=R4&&tot<goals[st];r++){if(r===R4){if(!rev)break;rev=0;const d=R.duel();if(R.dicePoint(d.m.at(-1))<=R.dicePoint(d.b))break;tot=0;used=0;r=0;bonus=R.REVIVE_BALL}used++;let base=0;const loads=[],cn=Array(6).fill(0);
+ for(let g=0;g<RUN;g++){let o=Math.random()*10|0,lamps=0,st=0,nb=3,rev=1,bonus=0;for(;st<6;st++){reach[st]++;let tot=0,used=0,R4=4;for(let r=0;r<=R4&&tot<goals[st];r++){if(r===R4){if(!rev)break;rev=0;const d=R.duel();if(R.dicePoint(d.m.at(-1))<R.dicePoint(d.b))break;tot=0;used=0;r=0;bonus=R.REVIVE_BALL}used++;let base=0;const loads=[],cn=Array(6).fill(0);
    for(let b=0;b<nb+bonus;b++){const vis=k=>R.STRIP[(o+k)%10];let bin=Math.random()*12|0;if(skill){let bs=-1;for(const w of loads.length?[loads[0]]:[0,1,2,3,4])E[st].forEach((c,i)=>{let v=0;c.forEach((p,k)=>{if(vis(k)===w)v+=p*W[k]});if(v>bs){bs=v;bin=i}})}
     const f=TB[st][bin][Math.random()*N|0];for(const l of f.land){base+=PV[l.k]*++cn[l.k]+l.plus;loads.push(vis(l.k));for(let z=0;z<l.lit;z++)loads.push(vis(l.k))}o++}
    const s=R.spin(R.faces(loads)),j=R.judge(s);const z=q[st];z.n++;if(j.kind===3)z.tri++;if(j.kind===2)z.pair++;if(R.reach(s[0],s[1]))z.rch++;tot+=base*j.mul;lamps=Math.min(6,lamps+(j.kind===3?3:j.kind===2?1:0));

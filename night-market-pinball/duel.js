@@ -1,5 +1,5 @@
 // 十八啦：跟香腸攤老闆比點數，贏了就續命。畫面、操作和演出都在這裡，點數規則在 rules.js
-import*as T from'./lib/vendor.js';import*as R from'./rules.js?v=5';import{toss,FPS}from'./dice.js?v=1';
+import*as T from'./lib/vendor.js';import*as R from'./rules.js?v=6';import{toss,FPS}from'./dice.js?v=1';
 import{tween,wait,ease,lerp}from'./fx.js';import{S}from'./audio.js?v=2';
 const U=118,CY=1290,BW=700,FY=78,DEPTH=250,TILT=-.30;                 // 一顆骰子的大小、碗的位置（場景圖像素）、碗底往下偏多少
 // 圓角骰子：六面各切 9×9，再把角磨圓；貼圖是 3×2 的六面圖
@@ -23,7 +23,7 @@ export function makeDuel(E){                                         // E：主�
  const mat=()=>new T.MeshStandardMaterial({map:tex['d-dice'],metalness:0,roughness:.8,envMapIntensity:.55,transparent:true,emissiveMap:tex['d-dice'],emissive:0x4a4640}),geo=dieGeo();
  const dice=[0,1,2,3].map(()=>{const sh=plane(GLOW,U*1.75,U*1.75,{ro:14.5,to:pit,color:0x1a0500,op:0}),glow=plane(GLOW,U*2.5,U*2.5,{ro:14.52,add:true,to:pit,color:0xffa020,op:0}),m=new T.Mesh(geo,mat());m.renderOrder=14.6;m.scale.setScalar(U);m.visible=false;pit.add(m);return{m,sh,glow}});
  const tag=(x,who)=>{const m=label(370,124,(c,v,hot)=>{c.drawImage(tex.plate.image,0,0,370,124);txt(c,who,112,62,42,theme.ink,{max:110});txt(c,v,238,60,v.length>2?46:62,hot?'#c8170d':theme.ink,{max:150})},{ro:14.7,to:g,x:X(x),y:P(892),q:1.6});m.redraw('');return m},bossT=tag(300,'老闆'),meT=tag(724,'你');
- const msg=label(880,150,(c,s)=>{c.drawImage(tex.plate.image,20,0,840,150);txt(c,s,440,75,56,theme.ink,{max:640})},{ro:14.75,to:g,y:P(236),q:1.5});
+ const msg=label(880,150,(c,s)=>{c.drawImage(tex.plate.image,20,0,840,150);txt(c,s,440,75,56,theme.ink,{max:575})},{ro:14.75,to:g,y:P(236),q:1.5});
  const say=(s)=>{msg.redraw(s);msg.visible=true;tween(.3,k=>msg.scale.setScalar(lerp(.7,1,k)),ease.back)};
  const ask=label(760,182,c=>{c.drawImage(tex.button.image,0,0,760,182);txt(c,'按住搖，放開擲',380,92,76,theme.cream,{st:'#5a1008',sw:14,max:600})},{ro:14.77,to:g,y:P(1722),q:1.5});ask.redraw();ask.visible=false;
  const pause=label(70,70,c=>{c.fillStyle='#2a0705c0';c.beginPath();c.arc(35,35,33,0,7);c.fill();c.fillStyle=theme.cream;c.fillRect(23,19,8,32);c.fillRect(39,19,8,32)},{ro:14.76,to:g});pause.redraw();
@@ -54,10 +54,10 @@ export function makeDuel(E){                                         // E：主�
  async function run(rev,input){                                      // rev：{b 老闆的骰子, m 玩家每一擲}
   const bp=R.dicePoint(rev.b);mood(0);bossT.redraw('');meT.redraw('');clear();dice.forEach(d=>{d.m.visible=false;d.sh.material.opacity=d.glow.material.opacity=0});msg.visible=ask.visible=false;const pre=ready(1);
   await input.enter();await wait(.15);say('老闆先擲');hop=1;await wait(.55);S.whoosh();await roll(await pre,rev.b);let next=ready(-1);
-  await read(rev.b,bp);bossT.redraw(name(bp),1);tween(.4,k=>bossT.scale.setScalar(1+.25*Math.sin(Math.PI*k)),ease.lin);say(`老闆 ${name(bp)}，要比他大`);S.slam();await input.tap(1.7);
+  await read(rev.b,bp);bossT.redraw(name(bp),1);tween(.4,k=>bossT.scale.setScalar(1+.25*Math.sin(Math.PI*k)),ease.lin);say(`老闆 ${name(bp)}，平手算你贏`);S.slam();await input.tap(1.7);
   let p=0,n=0,again=false;for(let i=0;i<rev.m.length;i++){const v=rev.m[i];p=R.dicePoint(v);clear();dice.forEach(d=>tween(.2,k=>d.m.scale.setScalar(U*Math.max(.001,1-k))));await wait(.2);dice.forEach(d=>{d.m.visible=false;d.sh.material.opacity=0});
-   say(again?'沒點，不算次數，再擲':i?`第 ${n+1} 次，要比 ${bp} 點大`:`有 ${R.THROWS} 次，要比 ${bp} 點大`);ask.visible=true;meT.redraw('');const r=await next;if(i<rev.m.length-1)next=ready(-1);
+   say(again?'沒點，不算次數，再擲':i?`第 ${n+1} 次，${bp} 點以上就贏`:`有 ${R.THROWS} 次，${bp} 點以上就贏`);ask.visible=true;meT.redraw('');const r=await next;if(i<rev.m.length-1)next=ready(-1);
    await input.hold(()=>{held={t:0,n:0};ask.visible=false});while(held&&held.t<.45)await wait(.03);held=null;S.whoosh();
-   await roll(r,v,true);again=!p;if(p){n++;await read(v,p);meT.redraw(name(p),1);const last=p>bp||i===rev.m.length-1;if(!last){S.miss();await wait(.35);say(`${p===bp?'平手':name(p)+'不夠'}，還有 ${R.THROWS-n} 次`);hop=1;await input.tap(1.3)}}else{S.miss();meT.redraw('沒點');say('沒點，再擲一次');await wait(.75)}}
-  tween(.4,k=>meT.scale.setScalar(1+.25*Math.sin(Math.PI*k)),ease.lin);const win=p>bp;await wait(.45);say(win?`${name(p)}，贏老闆！`:p===bp?'平手，算老闆贏':`${name(p)}不夠，老闆贏`);mood(win?2:1);return{win,p}}
+   await roll(r,v,true);again=!p;if(p){n++;await read(v,p);meT.redraw(name(p),1);const last=p>=bp||i===rev.m.length-1;if(!last){S.miss();await wait(.35);say(`${name(p)}不夠，還有 ${R.THROWS-n} 次`);hop=1;await input.tap(1.3)}}else{S.miss();meT.redraw('沒點');say('沒點，再擲一次');await wait(.75)}}
+  tween(.4,k=>meT.scale.setScalar(1+.25*Math.sin(Math.PI*k)),ease.lin);const win=p>=bp;await wait(.45);say(win?p===bp?'平手，算你贏！':`${name(p)}，贏老闆！`:`${name(p)}不夠，老闆贏`);mood(win?2:1);return{win,p}}
  return{g,fit,tick,run,dice,boss,pit}}

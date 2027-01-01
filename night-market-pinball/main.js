@@ -1,6 +1,6 @@
 import*as T from'./lib/vendor.js';import{planck}from'./lib/vendor.js';
-import{makeTable,place,shotV,B,CELL,EXT,GRAV}from'./physics.js?v=4';import*as R from'./rules.js?v=5';
-import{tween,wait,tick,ease,lerp,particles}from'./fx.js';import{S,snd,preload,unlock,toggle,music,duck,beatAt}from'./audio.js?v=2';import{gyro}from'./gyro.js?v=1';import{makeDuel}from'./duel.js?v=2';
+import{makeTable,place,shotV,B,CELL,EXT,GRAV}from'./physics.js?v=4';import*as R from'./rules.js?v=6';
+import{tween,wait,tick,ease,lerp,particles}from'./fx.js';import{S,snd,preload,unlock,toggle,music,duck,beatAt}from'./audio.js?v=2';import{gyro}from'./gyro.js?v=1';import{makeDuel}from'./duel.js?v=3';
 import theme from'./themes/night-market/theme.js?v=3';
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],fmt=n=>Math.round(n).toLocaleString('en-US');
 const X=x=>x-512,Y=y=>912-y;                              // 檯面圖像素 → 世界座標
@@ -13,7 +13,7 @@ const tex={},say=document.getElementById('say');
 const loadTex=async k=>{const b=await(await fetch(theme.dir+k+'.webp')).blob();const im=new Image();im.src=URL.createObjectURL(b);await im.decode();const t=new T.Texture(im);t.colorSpace=T.SRGBColorSpace;t.minFilter=k==='sym'?T.LinearFilter:T.LinearMipmapLinearFilter;t.generateMipmaps=k!=='sym';t.anisotropy=2;t.needsUpdate=true;tex[k]=t;};
 async function loadAll(){let n=0;const all=theme.images.length+1;const up=()=>say.style.setProperty('--p',++n/all);
  await Promise.all([...theme.images.map(k=>loadTex(k).then(up)),
-  Promise.race([Promise.all([700,900].map(w=>document.fonts.load(w+' 40px "Noto Serif TC"','0123456789,×/+% 　、一三上下不之亮他以件任份低住何作你來個倍停備傾先全兩六再出分到剩功加動口可右同吸命四回圖塞多夜夠大奶始子射就左差市平座廟張彈往後得從感成手拉指按掉接提搏搖搭撞擋操擲擺攤收放數斜新早旺星是時更最會有格案標機橡檯次歸每比水汽沒測準滑滾火燈率玩珍珠球瓶用甩畫當發百的皮直破碼磁第等筋算籠糖糬紀線繼續老聲能腸色落葫蓋蘆袋裝要變讓贏身輪送連進過選還邊都重釘錄鐵開闆關限零霸面音頭顆題香馬骰體高麻點！，：'))),new Promise(r=>setTimeout(r,3500))]).catch(()=>{}).then(up)]);
+  Promise.race([Promise.all([700,900].map(w=>document.fonts.load(w+' 40px "Noto Serif TC"','0123456789,×/+% 　、一三上下不之亮以件任份低住何你來個倍停備傾先全兩六再出分到剩功加動口可右同吸命四回圖塞多夜夠大奶始子射就左差市平座廟張彈往後得從感成手拉按掉接提搏搖搭撞擋擲擺攤收放數斜新早旺星是時更最會有格案標機橡檯次歸每水汽沒準滑火燈率玩珍珠球瓶用甩畫當發百的皮直破碼磁第等筋算籠糖糬紀線繼續老聲能腸色落葫蓋蘆袋裝變贏身輪送連進過選還邊都重釘錄鐵開闆關限零霸面音頭顆題香馬骰體高麻點！，：'))),new Promise(r=>setTimeout(r,3500))]).catch(()=>{}).then(up)]);
  preload()}
 await loadAll();
 

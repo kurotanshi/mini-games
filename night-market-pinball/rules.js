@@ -14,11 +14,11 @@ export function dicePoint(v){const c={};v.forEach(x=>c[x]=(c[x]||0)+1);const k=O
  return k.length===3?k.filter(x=>c[x]===1).reduce((a,b)=>a+b):0}
 export const pointDice=v=>{const p=dicePoint(v),n=x=>v.filter(y=>y===x).length;if(!p)return[];if(p===13)return[0,1,2,3];const two=new Set(v).size===2,m=Math.max(...v);return[0,1,2,3].filter(i=>two?v[i]===m:n(v[i])===1)};
 const die=rnd=>[0,1,2,3].map(()=>1+Math.floor(rnd()*6));
-// 玩家最多擲 THROWS 次（沒點的重擲不算），任一次比老闆大就贏，平手算老闆贏；玩家的骰子完全公平
-// 難度只看老闆開幾點 [點數, 比重]：這組合計勝率約 30%。單一點數的三次合計勝率：8 點 67%、9 點 47%、10 點 28%、11 點 13%
-export const THROWS=3,BOSS=[[10,.7],[9,.2],[11,.1]];
+// 玩家最多擲 THROWS 次（沒點的重擲不算），任一次和老闆同點或更大就贏；玩家的骰子完全公平
+// 難度只看老闆開幾點 [點數, 比重]：這組合計勝率約 30%。單一點數的三次合計勝率：9 點 67%、10 點 47%、11 點 28%、12 點 13%
+export const THROWS=3,BOSS=[[11,.7],[10,.2],[12,.1]];
 export function duel(rnd=Math.random){let q=rnd(),t=BOSS[0][0];for(const[p,w]of BOSS){if(q<w){t=p;break}q-=w}let b;do b=die(rnd);while(dicePoint(b)!==t);
- const m=[];for(let n=0;n<THROWS;){const v=die(rnd),p=dicePoint(v);m.push(v);if(p>t)break;if(p)n++}return{b,m}}
+ const m=[];for(let n=0;n<THROWS;){const v=die(rnd),p=dicePoint(v);m.push(v);if(p>=t)break;if(p)n++}return{b,m}}
 export const POINTS=[10,20,30,50,30,10];                  // 六格的落袋分數，同一輪再進同一格變 2 倍、3 倍
 export const points=()=>POINTS.slice();
 export const PARTS={                                      // max：最多裝幾個；d、s 是第一個的說明，d2、s2 是第二個的
