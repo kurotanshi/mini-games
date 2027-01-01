@@ -1,6 +1,6 @@
 import*as T from'./lib/vendor.js';import{planck}from'./lib/vendor.js';
-import{makeTable,place,shotV,B,CELL,EXT,GRAV}from'./physics.js?v=3';import*as R from'./rules.js?v=4';
-import{tween,wait,tick,ease,lerp,particles}from'./fx.js';import{S,snd,preload,unlock,toggle,music,duck,beatAt}from'./audio.js?v=2';import{makeDuel}from'./duel.js?v=1';
+import{makeTable,place,shotV,B,CELL,EXT,GRAV}from'./physics.js?v=4';import*as R from'./rules.js?v=5';
+import{tween,wait,tick,ease,lerp,particles}from'./fx.js';import{S,snd,preload,unlock,toggle,music,duck,beatAt}from'./audio.js?v=2';import{gyro}from'./gyro.js?v=1';import{makeDuel}from'./duel.js?v=2';
 import theme from'./themes/night-market/theme.js?v=3';
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],fmt=n=>Math.round(n).toLocaleString('en-US');
 const X=x=>x-512,Y=y=>912-y;                              // 檯面圖像素 → 世界座標
@@ -13,7 +13,7 @@ const tex={},say=document.getElementById('say');
 const loadTex=async k=>{const b=await(await fetch(theme.dir+k+'.webp')).blob();const im=new Image();im.src=URL.createObjectURL(b);await im.decode();const t=new T.Texture(im);t.colorSpace=T.SRGBColorSpace;t.minFilter=k==='sym'?T.LinearFilter:T.LinearMipmapLinearFilter;t.generateMipmaps=k!=='sym';t.anisotropy=2;t.needsUpdate=true;tex[k]=t;};
 async function loadAll(){let n=0;const all=theme.images.length+1;const up=()=>say.style.setProperty('--p',++n/all);
  await Promise.all([...theme.images.map(k=>loadTex(k).then(up)),
-  Promise.race([Promise.all([700,900].map(w=>document.fonts.load(w+' 40px "Noto Serif TC"','0123456789,×/+% 　、一三上下不之亮他以件任份低住何你保個倍停傾先全兩六再分到剩功加動口可右同吸命四圖塞多夜大奶始子射就左差市平座廟彈往後得從成手拉按掉接提搏搖搭撞擋擲擺攤收放數斜新早旺星是時更最會格案機橡檯次每比水汽沒滑火燈率玩珍珠球瓶用甩留畫當發百的皮直破碼磁第等筋算籠糖糬紀給線繼續老聲能腸色落葫蓋蘆袋裝要變贏身輪輸送連進過選還邊都釘錄鐵開闆關限零霸面音頭顆香馬骰高麻點！，：'))),new Promise(r=>setTimeout(r,3500))]).catch(()=>{}).then(up)]);
+  Promise.race([Promise.all([700,900].map(w=>document.fonts.load(w+' 40px "Noto Serif TC"','0123456789,×/+% 　、一三上下不之亮他以件任份低住何作你來個倍停備傾先全兩六再出分到剩功加動口可右同吸命四回圖塞多夜夠大奶始子射就左差市平座廟張彈往後得從感成手拉指按掉接提搏搖搭撞擋操擲擺攤收放數斜新早旺星是時更最會有格案標機橡檯次歸每比水汽沒測準滑滾火燈率玩珍珠球瓶用甩畫當發百的皮直破碼磁第等筋算籠糖糬紀線繼續老聲能腸色落葫蓋蘆袋裝要變讓贏身輪送連進過選還邊都重釘錄鐵開闆關限零霸面音頭顆題香馬骰體高麻點！，：'))),new Promise(r=>setTimeout(r,3500))]).catch(()=>{}).then(up)]);
  preload()}
 await loadAll();
 
@@ -64,9 +64,9 @@ const col=new T.Color(),pinHot=new Float32Array(PINS);
 
 // ---- 零件 ----
 let partM=[];
-function setParts(list,drop=-1){partM.forEach(m=>{field.remove(m);field.remove(m.sh)});partM=list.map((p,i)=>{const w=p.cell!=null?166:196,sh=plane(GLOW,w*1.4,w*1.2,{ro:2,color:0,op:.65,to:field,x:X(p.x)+8,y:Y(p.y)-14}),m=plane(tex.parts,w,w,{uv:cell(R.PARTS[p.t].i),ro:4,to:field,x:X(p.x),y:Y(p.y),z:12});m.sh=sh;m.hit=0;if(i===drop||p.off){m.visible=sh.visible=false}return m})}
+function setParts(list,drop=-1){partM.forEach(m=>{field.remove(m);field.remove(m.sh)});partM=list.map((p,i)=>{const w=p.cell!=null?166:196*p.r/B.part,sh=plane(GLOW,w*1.4,w*1.2,{ro:2,color:0,op:.65,to:field,x:X(p.x)+8,y:Y(p.y)-14}),m=plane(tex.parts,w,w,{uv:cell(R.PARTS[p.t].i),ro:4,to:field,x:X(p.x),y:Y(p.y),z:12});m.sh=sh;m.hit=0;if(i===drop||p.off){m.visible=sh.visible=false}return m})}
 let table=null,parts=[];
-function newTable(drop=-1){parts=place(G.parts,R.POINTS);table=makeTable(planck,parts,R.POINTS.indexOf(Math.max(...R.POINTS)));setParts(parts,drop);
+function newTable(drop=-1){parts=place(G.parts,R.POINTS,G.seed);table=makeTable(planck,parts,R.POINTS.indexOf(Math.max(...R.POINTS)));setParts(parts,drop);
  table.pins.forEach((p,i)=>{pinSh.setMatrixAt(i,M4.makeTranslation(X(p[0])+6,Y(p[1])-9,1));pinM.setMatrixAt(i,M4.compose(V3(X(p[0]),Y(p[1])-9,2),pinQ,V3(1.6,1.45,1.6)));pinM.setColorAt(i,col.setRGB(1,1,1));pinHot[i]=0});
  pinSh.count=pinM.count=table.pins.length;pinSh.instanceMatrix.needsUpdate=pinM.instanceMatrix.needsUpdate=pinM.instanceColor.needsUpdate=true}
 
@@ -120,6 +120,7 @@ const lampX=i=>672+i*56;
 const lamps=[...Array(R.LAMPS)].map((_,i)=>{const o={k:0,g:plane(GLOW,150,150,{ro:4,add:true,color:0xffa53a,op:0,to:world,x:X(lampX(i)),y:Y(140)}),c:label(48,48,(x)=>{const g=x.createRadialGradient(21,19,2,24,24,19);g.addColorStop(0,'#fffdf0');g.addColorStop(.45,'#ffd873');g.addColorStop(1,'#c26a14');x.fillStyle='#4a1a0c';x.beginPath();x.arc(24,25,20,0,7);x.fill();x.fillStyle=g;x.beginPath();x.arc(24,24,17,0,7);x.fill()},{ro:4,to:world,x:X(lampX(i)),y:Y(140),z:3})};o.c.redraw();return o});
 const drawLamps=()=>lamps.forEach(l=>{l.g.material.opacity=l.k*.85;const v=.24+.76*Math.min(1,l.k);l.c.material.color.setRGB(v*1.1,v,v*(.75+.25*l.k))});
 const oddsL=label(330,70,(x,p)=>{txt(x,'三連線機率',100,36,29,theme.cream,{w:700,st:'#3a0b08',sw:6,max:180});txt(x,Math.round(p*100)+'%',258,35,44,theme.gold,{st:'#3a0b08',sw:7})},{ro:4,to:world,x:X(190),y:Y(140)});
+oddsL.visible=false;                                     // 三連線機率不顯示給玩家；要看時改成 true
 const hud=label(1024,104,(x,s)=>{const im=IM('button'),W=im.width,H=im.height,c=110;x.drawImage(im,0,0,c,H,6,2,62,100);x.drawImage(im,c,0,W-2*c,H,68,2,888,100);x.drawImage(im,W-c,0,c,H,956,2,62,100);
  x.fillStyle=theme.cream;x.fillRect(62,33,10,38);x.fillRect(80,33,10,38);
  txt(x,G.stall<6?R.STALLS[G.stall].n:'',206,52,36,theme.cream,{max:190});
@@ -185,11 +186,13 @@ const choose=list=>new Promise(r=>{const bs=list.map(([s,y,w],i)=>button(s,y,()=
 
 // ---- 遊戲狀態 ----
 const G={stall:0,left:4,balls:R.BALLS,score:0,total:0,lamps:0,parts:['lantern','cap'],phase:'title'};
+const newSeed=()=>Math.random()*1e9|0;                   // 零件位置的亂數種子，每一攤換一次
+const balls=()=>G.balls+(G.bonus||0);                   // 這一輪幾顆彈珠
 const goal=()=>R.STALLS[Math.min(5,G.stall)].goal;
 let base=0,mult=1,loads=[],timeScale=1,camPush=0,camY=0,pull=0,pulling=null,shots=0,leverCb=null,tapCb=null,moving=0,fever=null,paused=false;
-const keep=()=>{save={stall:G.stall,left:G.left,score:G.score,total:G.total,lamps:G.lamps,parts:G.parts,rev:G.rev,balls:G.balls,offset};store()};
+const keep=()=>{save={stall:G.stall,left:G.left,score:G.score,total:G.total,lamps:G.lamps,parts:G.parts,rev:G.rev,balls:G.balls,bonus:G.bonus,seed:G.seed,offset};store()};
 function addBase(n){base+=n;plate.redraw(base,mult);plate.pop=1}
-function spares(n){const q=G.balls>3;spare.forEach((o,i)=>{o.visible=i<n;o.scale.setScalar(q?.6:.72);o.position.x=X(q?72+i*48:82+i*60)})}
+function spares(n){const q=balls()>3;spare.forEach((o,i)=>{o.visible=i<n;o.scale.setScalar(q?.6:.72);o.position.x=X(q?72+i*48:82+i*60)})}
 
 const FXT={split:['分身！','變兩顆'],hold:['吸住！','甩進高分格'],bounce:['彈開！','再落一次']};
 function onHit(e){const b=e.ball;
@@ -208,17 +211,17 @@ function loadSym(s,k){pend++;const m=plane(tex.sym,118,118,{uv:cell(s),ro:14,to:
  tween(.62,q=>{m.position.set(lerp(x0,x1,q)+Math.sin(Math.PI*q)*(x0<0?-110:110),lerp(TY+s0,y1,q),40);m.scale.setScalar(lerp(1.15,.42,q));if(Math.random()<.6)fx.add(m.position.x,m.position.y,30,0,0,.35,60,GOLD,.6)},ease.io).then(()=>{world.remove(m);loads.push(s);pend--;setFaces(R.faces(loads));S.load(loads.length);minis.forEach((r,i)=>r.v+=9+i*2);fx.burst(x1,y1,14,480,[GOLD,HOT],{k:1,s:30});const a=mini.odds||odds([]),z=odds(loads);mini.odds=z;tween(.45,q=>{oddsL.redraw(lerp(a,z,q));oddsL.scale.setScalar(1+.16*Math.sin(Math.PI*q))},ease.lin)})}
 
 // ---- 射一顆 ----
-async function launch(p){G.phase='fly';shots++;spares(G.balls-shots);pull=0;S.launch(p);laneBall.visible=true;tip.fade=arrow.fade=0;
+async function launch(p){G.phase='fly';shots++;spares(balls()-shots);pull=0;S.launch(p);laneBall.visible=true;tip.fade=arrow.fade=0;
  const path=[[978,1610],[978,420],[966,320],[925,262],[B.sx,B.sy]];
  await tween(lerp(.34,.22,p),k=>{let q,a,b;if(k<.72){q=k/.72;a=path[0];b=path[1]}else{const j=(k-.72)/.28*3,i=Math.min(2,j|0);q=j-i;a=path[1+i];b=path[2+i]}laneBall.position.set(X(lerp(a[0],b[0],q)),Y(lerp(a[1],b[1],q)),20);fx.add(laneBall.position.x,laneBall.position.y,18,0,0,.25,46,HOT,.5)},ease.lin);
- laneBall.visible=false;topHold=shots<G.balls?.75:0;table.shoot(p,{hits:0})}
+ laneBall.visible=false;topHold=shots<balls()?.75:0;table.shoot(p,{hits:0})}
 // 三顆都射完後，等檯面清空、圖案帶移完
 async function settle(){while(table.balls.length>1)await wait(.03);
  const b=table.balls[0];let on=false;const top=Math.max(...pts),want=[0,1,2,3,4,5].filter(k=>pts[k]===top||cellN[k]);
  while(table.balls.length){if(!on&&b&&!b.dead&&b.y>1190+EXT&&want.some(k=>Math.abs(b.x-CELL[k])<100)){on=true;S.riser(1.1);duck(.35);tween(.22,k=>{timeScale=lerp(1,.3,k);camPush=.10*k;camY=Y(1400)*.10*k;over.material.uniforms.a.value=.5*k;over.material.uniforms.r.value=520})}await wait(.02)}
  if(on){await wait(.45);duck(1,.4);tween(.35,k=>{camPush=.10*(1-k);camY=Y(1400)*.10*(1-k);over.material.uniforms.a.value=.5*(1-k)}).then(()=>over.material.uniforms.r.value=0);timeScale=1;await wait(.36)}
  while(moving)await wait(.03);await wait(.1)}
-function askPull(){return new Promise(r=>{G.phase='aim';laneBall.visible=true;spares(G.balls-shots-1);laneBall.position.set(X(978),Y(1610),20);leverCb=p=>{leverCb=null;r(p)}})}
+function askPull(){return new Promise(r=>{G.phase='aim';laneBall.visible=true;spares(balls()-shots-1);laneBall.position.set(X(978),Y(1610),20);leverCb=p=>{leverCb=null;r(p)}})}
 function hint(s,y=Y(1290),a=true){tip.redraw(s);tip.scale.setScalar(1.3);tip.position.y=y;tip.fade=1;arrow.fade=a?1:0}
 
 // ---- 拉霸開獎 ----
@@ -268,6 +271,10 @@ async function slot(){G.phase='slot';const f=R.faces(loads),res=self.__force||R.
  return j}
 async function lightLamp(i){const l=lamps[i],x0=0,y0=unit.visible?Y(330):Y(700),x1=X(lampX(i)),y1=Y(140);await tween(.24,k=>{fx.add(lerp(x0,x1,k)+Math.sin(Math.PI*k)*70,lerp(y0,y1,k),110,0,0,.3,80,GOLD,.9)},ease.io);S.lamp(i);ring(x1,y1,130,.4);tween(.4,k=>l.k=k<.5?k*3.2:lerp(1.6,1,(k-.5)*2),ease.lin)}
 
+// ---- 體感：按「開始」時就要權限，大放送途中不再打斷；不同意就用手指 ----
+let gesture=null;addEventListener('click',()=>{const f=gesture;gesture=null;f?.()});    // iOS 只接受在 click 裡要求權限，按下的當下不算
+const inClick=f=>new Promise(r=>{const t=setTimeout(()=>{gesture=null;r(false)},1500);gesture=()=>{clearTimeout(t);f().then(r)}});
+
 // ---- 夜市大放送 ----
 function feverAdd(n,b){fever.sum+=n;fever.pop=1;fever.dirty=true}
 async function runFever(dbl){G.phase='fever';tip.fade=arrow.fade=0;music(null,.05);
@@ -284,7 +291,7 @@ async function runFever(dbl){G.phase='fever';tip.fade=arrow.fade=0;music(null,.0
  slam('w-fever',Y(980),.85,{from:.2,shake:20});
  const y=unit.position.y;await tween(.75,k=>{unit.position.y=lerp(y,Y(300),k);unit.scale.setScalar(lerp(.84,.5,k))},ease.soft);
  // 4 傾瀉
- const hot=[...Array(6).keys()].sort(()=>Math.random()-.5).slice(0,2);cellN=[0,0,0,0,0,0];drawPts();fever={cam:0,sum:0,n:0,hot,pop:0,t:0,dirty:true};hint('左右滑動，傾斜檯面',Y(1230),false);wait(2.4).then(()=>tip.fade=0);
+ const hot=[...Array(6).keys()].sort(()=>Math.random()-.5).slice(0,2);cellN=[0,0,0,0,0,0];drawPts();fever={cam:0,sum:0,n:0,hot,pop:0,t:0,dirty:true};gyro.zero();hint(gyro.ok()?'左右傾斜手機':'左右滑動，傾斜檯面',Y(1230),false);wait(2.4).then(()=>tip.fade=0);
  for(let i=0;i<30;i++){if(table.balls.length<NB-2){const x=pick(RW),q=((x[0]+x[1])/2-576)*.5+512+rand(-34,34);table.add(q,452,rand(-3,3),rand(1,4),{ghost:1});ff.burst(X(q),Y(450),3,300,GOLD,{s:30,l:.3});unit.kick=1}
   if(i===14){const n=[...Array(6).keys()].filter(k=>!fever.hot.includes(k)).sort(()=>Math.random()-.5).slice(0,2);fever.hot=n}
   await wait(.12)}
@@ -308,24 +315,26 @@ async function revive(){G.phase='revive';await loadDuel();if(!duel)await loadDue
  if(!G.rev?.m)G.rev=self.__duel||R.duel();keep();                                           // 骰子先擲好並存檔：中途離開再回來，結果一樣
  S.miss();music(null,.7);tween(.4,k=>over.material.uniforms.a.value=.66*k);signT.redraw('最後一搏',null,'擲骰子贏老闆就續命');await signIn(260);await tapOr(1.4);signOut();
  const{win,p}=await duel.run(G.rev,{tap:tapOr,hold:holdThrow,async enter(){await curtain(true,.7);duel.g.visible=true;fx.o.renderOrder=14.97;over.material.uniforms.a.value=0;music('stall',.8);duck(.45);S.sizzle();await curtain(false,.8);await slam('w-18',Y(700),.7)}});
- G.rev=true;if(win)G.left+=R.REVIVE_ROUNDS;keep();
+ G.rev=true;if(win){G.total-=G.score;G.score=0;G.left=R.ROUNDS;G.bonus=R.REVIVE_BALL}keep();
  if(win){S.boom();S.triple();blast(.9,.6);shake=32;for(let q=0;q<4;q++)wait(q*.15).then(()=>fx.burst(rand(-340,340),Y(600),50,1600,theme.confetti,{k:2,s:26,up:900,l:1.9,d:1.1}));if(p>=12)await slam('w-18',Y(700),.9);else await wait(1.3);
-  signT.redraw('續命成功',`+${R.REVIVE_ROUNDS} 輪`,'同一攤，分數保留');await signIn(Y(1290));hud.redraw(G.score);S.pair();await tapOr(1.6);signOut()}
+  signT.redraw('續命成功','重新開攤',`分數歸零，第一輪多送 ${R.REVIVE_BALL} 顆彈珠`);await signIn(Y(1290));hud.redraw(G.score);S.pair();await tapOr(1.6);signOut()}
  else{S.miss();S.haha();await tapOr(2)}
- await curtain(true,.7);duel.g.visible=false;fx.o.renderOrder=6;duck(1);await curtain(false,.8);return win}
+ await curtain(true,.7);duel.g.visible=false;fx.o.renderOrder=6;duck(1);if(win){spares(balls()-1);plate.redraw(0,1)}await curtain(false,.8);if(win)await flyBall(Math.min(4,balls())-1);return win}
 
 // ---- 三顆星星：往後每輪多一顆彈珠，直到收攤 ----
 async function moreBalls(){G.balls=R.STAR_BALLS;tween(.4,k=>over.material.uniforms.a.value=.66*k);signT.redraw('三顆星星加碼',`${G.balls} 顆彈珠`,'往後每輪都多一顆，直到收攤');S.riser(.5);await signIn(260);S.triple();blast(.5);fx.burst(0,260,50,1300,theme.confetti,{k:2,s:26,up:600,l:1.8});await tapOr(1.9);
- signOut();tween(.4,k=>over.material.uniforms.a.value=.66*(1-k));spares(G.balls);const o=spare[G.balls-1],x1=o.position.x,y1=o.position.y,z1=o.scale.x;S.whoosh();
+ signOut();tween(.4,k=>over.material.uniforms.a.value=.66*(1-k));await flyBall(G.balls-1)}
+// 多送的彈珠從畫面中間飛進彈珠槽
+async function flyBall(i){spares(i+1);const o=spare[i],x1=o.position.x,y1=o.position.y,z1=o.scale.x;S.whoosh();
  await tween(.6,k=>{o.position.set(lerp(0,x1,k),lerp(260,y1,k)+Math.sin(Math.PI*k)*220,18);o.scale.setScalar(lerp(2.2,z1,k));fx.add(o.position.x,o.position.y,20,0,0,.35,90,GOLD,.9)},ease.io);S.land();ring(x1,y1,170,.4);fx.burst(x1,y1,20,600,[GOLD,HOT],{k:1,s:36})}
 
 // ---- 一攤、換攤 ----
 async function playStall(){while(G.left>0&&G.score<goal()){
-  keep();parts.forEach(p=>p.used=0);base=0;mult=1;loads=[];resetPts();shots=0;mini.odds=odds([]);setFaces(R.faces([]));oddsL.redraw(mini.odds);plate.redraw(0,1);hud.redraw(G.score);spares(G.balls);G.left--;hud.redraw(G.score);
-  for(let i=0;i<G.balls;i++){if(G.stall===0&&G.left===3)hint(['按住畫面往下拉，放開就發射','不用等，馬上可以射下一顆','再進同一格，分數加倍'][i],Y(1290),i===0);
+  keep();parts.forEach(p=>p.used=0);base=0;mult=1;loads=[];resetPts();shots=0;mini.odds=odds([]);setFaces(R.faces([]));oddsL.redraw(mini.odds);plate.redraw(0,1);hud.redraw(G.score);spares(balls());G.left--;hud.redraw(G.score);
+  for(let i=0;i<balls();i++){if(G.stall===0&&G.left===3&&i<3&&!G.rev)hint(['按住畫面往下拉，放開就發射','不用等，馬上可以射下一顆','再進同一格，分數加倍'][i],Y(1290),i===0);
    const p=await askPull();await launch(p)}
   await settle();
-  const j=await slot();if(j.fever||G.lamps>=R.LAMPS)await runFever(j.fever);else await unitOut();plate.redraw(0,1);if(j.fever&&G.balls<R.STAR_BALLS)await moreBalls()}
+  const j=await slot();if(j.fever||G.lamps>=R.LAMPS)await runFever(j.fever);else await unitOut();plate.redraw(0,1);G.bonus=0;if(j.fever&&G.balls<R.STAR_BALLS)await moreBalls()}
  return G.score>=goal()}
 async function toPick(){G.phase='menu';for(let i=0;i<4;i++)wait(i*.12).then(()=>fx.burst(rand(-350,350),Y(500),40,1500,theme.confetti,{k:2,s:26,up:700,l:1.8,d:1.1}));S.triple();blast(.5);await slam('w-clear',Y(760),.9);
  const left=G.left,kinds=Object.keys(R.PARTS).filter(k=>R.have(G.parts,k)<R.PARTS[k].max).sort(()=>Math.random()-.5).slice(0,3);G.stall++;G.left=R.ROUNDS;G.score=0;
@@ -342,17 +351,17 @@ async function toPick(){G.phase='menu';for(let i=0;i<4;i++)wait(i*.12).then(()=>
   wait(i*.09).then(()=>{S.whoosh();tween(.55,k=>{g.position.x=d*1300*(1-k);g.rotation.z=(1-k)*d*-.18},ease.soft)});return{g,t,W,H,d,y}});
  await wait(.75);const c=await new Promise(r=>cards.forEach(c=>{c.b={x:0,y:c.y,w:c.W,h:c.H,fn:()=>{cards.forEach(q=>buttons.splice(buttons.indexOf(q.b),1));r(c)}};buttons.push(c.b)}));
  S.part();cards.forEach(q=>{if(q!==c)tween(.4,k=>{q.g.position.x=q.d*1300*k;q.g.rotation.z=k*q.d*-.2},ease.in).then(()=>scene.remove(q.g))});
- const x0=-310,y0=c.y;fx.burst(x0,y0,20,700,[GOLD,HOT],{k:1,s:40});G.parts.push(c.t);newTable(G.parts.length-1);resetTiles();resetPts();hud.redraw(0);plate.redraw(0,1);spares(G.balls);oddsL.redraw(odds([]));setFaces(R.faces([]));keep();
+ const x0=-310,y0=c.y;fx.burst(x0,y0,20,700,[GOLD,HOT],{k:1,s:40});G.parts.push(c.t);G.seed=newSeed();newTable(G.parts.length-1);resetTiles();resetPts();hud.redraw(0);plate.redraw(0,1);spares(balls());oddsL.redraw(odds([]));setFaces(R.faces([]));keep();
  signOut();const z=parts.at(-1);camTo=sc=Math.max(0,Math.min(EXT,z.y-900));const zy=Y(z.y)+sc,part=plane(tex.parts,190,190,{uv:cell(R.PARTS[c.t].i),ro:21,x:x0,y:y0,z:200});
  tween(.4,k=>{c.g.scale.setScalar(1-k);c.g.rotation.y=k*2.4},ease.in).then(()=>scene.remove(c.g));await tween(.5,k=>{part.position.set(lerp(x0,0,k),lerp(y0,120,k),200);part.scale.setScalar(lerp(1,1.9,k));part.rotation.z=-.3*Math.sin(Math.PI*k)},ease.soft);
- tween(.9,k=>{world.scale.setScalar(lerp(1.10,1,k))},ease.out);const open=curtain(false,.95);await wait(.34);await tween(.42,k=>{part.position.set(lerp(0,X(z.x),k),lerp(120,zy,k),lerp(200,12,k));part.scale.setScalar(lerp(1.9,z.cell!=null?.87:1.03,k))},ease.in);
+ tween(.9,k=>{world.scale.setScalar(lerp(1.10,1,k))},ease.out);const open=curtain(false,.95);await wait(.34);await tween(.42,k=>{part.position.set(lerp(0,X(z.x),k),lerp(120,zy,k),lerp(200,12,k));part.scale.setScalar(lerp(1.9,z.cell!=null?.87:1.03*z.r/B.part,k))},ease.in);
  scene.remove(part);const m=partM.at(-1);m.visible=m.sh.visible=true;m.hit=1.6;S.slam();shake=16;ring(X(z.x),zy,300,.5);fx.burst(X(z.x),zy,26,800,[GOLD,HOT],{k:1,s:40});hint(R.have(G.parts,z.t)>1?R.PARTS[z.t].s2:R.PARTS[z.t].s,Y(1290),false);await open;signG.scale.setScalar(1);await Promise.race([wait(1.7),new Promise(r=>tapCb=r)]);tapCb=null;tip.fade=0;camTo=null}
 async function ending(win){G.phase='menu';if(G.total>best)best=G.total;save=null;store();
  if(win){S.triple();blast(.7);for(let i=0;i<6;i++)wait(i*.2).then(()=>{S.pop();fx.burst(rand(-380,380),Y(rand(200,700)),44,1300,theme.confetti,{k:2,s:28,up:600,l:2})});await slam('w-clear',Y(760),.9)}
  else{S.miss();music(null,.6);await slam('w-over',Y(760),.9)}
  tween(.4,k=>over.material.uniforms.a.value=.7*k);signT.redraw(win?'六攤全破！':`${R.STALLS[G.stall].n}　還差 ${fmt(goal()-G.score)} 分`,fmt(G.total),G.total>=best&&G.total?'新紀錄！':`最高紀錄 ${fmt(best)}`);await signIn(260);S.pair();
  await choose([['再玩一次',-170]]);signOut();await curtain(true,.7);over.material.uniforms.a.value=0;fresh();music('stall');tween(.9,k=>world.scale.setScalar(lerp(1.10,1,k)));await curtain(false,.9)}
-function fresh(o){Object.assign(G,{stall:0,left:R.ROUNDS,score:0,total:0,lamps:0,rev:false,balls:R.BALLS,parts:['lantern','cap']},o||{});G.parts=R.trim(G.parts);offset=o?.offset??(Math.random()*10|0);newTable();resetTiles();resetPts();lamps.forEach((l,i)=>l.k=i<G.lamps?1:0);loads=[];setFaces(R.faces([]));mini.odds=odds([]);oddsL.redraw(mini.odds);hud.redraw(G.score);plate.redraw(0,1);spares(G.balls)}
+function fresh(o){Object.assign(G,{stall:0,left:R.ROUNDS,score:0,total:0,lamps:0,rev:false,balls:R.BALLS,bonus:0,seed:newSeed(),parts:['lantern','cap']},o||{});G.parts=R.trim(G.parts);offset=o?.offset??(Math.random()*10|0);newTable();resetTiles();resetPts();lamps.forEach((l,i)=>l.k=i<G.lamps?1:0);loads=[];setFaces(R.faces([]));mini.odds=odds([]);oddsL.redraw(mini.odds);hud.redraw(G.score);plate.redraw(0,1);spares(balls())}
 async function game(){wait(2).then(loadDuel);for(;;){const ok=await playStall();if(!ok&&G.rev!==true&&await revive())continue;if(!ok)await ending(false);else if(G.stall>=5){await ending(true)}else await toPick()}}
 
 // ---- 輸入 ----
@@ -371,8 +380,9 @@ const up=()=>{holdCb?.up();if(!pulling)return;pulling=null;tilt=0;if(G.phase==='
 addEventListener('pointerup',up);addEventListener('pointercancel',()=>{holdCb?.up();pulling=null;pull=0;tilt=0});
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat)return;if(holdCb){unlock();holdCb.down();addEventListener('keyup',()=>holdCb?.up(),{once:true})}else if(tapCb)tapCb();else if(G.phase==='aim'&&leverCb){unlock();const t0=performance.now();const f=()=>{pull=Math.min(1,(performance.now()-t0)/1100)};const iv=setInterval(f,16);addEventListener('keyup',()=>{clearInterval(iv);if(leverCb&&pull>.05)leverCb(pull)},{once:true})}});
-const menuEl=document.getElementById('menu'),sndB=document.getElementById('snd');
-function menu(on){paused=on;menuEl.hidden=!on;sndB.textContent=snd.on?'聲音：開':'聲音：關';if(on)duck(.25);else duck(1)}
+const menuEl=document.getElementById('menu'),sndB=document.getElementById('snd'),gyB=document.getElementById('gy'),gyT=()=>{gyB.hidden=!gyro.has;gyB.textContent=gyro.on()?'體感：開':'體感：關'};
+gyB.onclick=async()=>{if(gyro.on())gyro.set('off');else await gyro.request();gyT()};
+function menu(on){paused=on;gyT();menuEl.hidden=!on;sndB.textContent=snd.on?'聲音：開':'聲音：關';if(on)duck(.25);else duck(1)}
 document.getElementById('go').onclick=()=>menu(false);sndB.onclick=()=>{toggle();sndB.textContent=snd.on?'聲音：開':'聲音：關'};
 document.getElementById('re').onclick=()=>{save=null;store();location.reload()};
 addEventListener('visibilitychange',()=>{if(document.hidden&&G.phase!=='title')menu(true)});
@@ -390,7 +400,7 @@ let skip=0,last=0,acc=0,slow=0,clock=0;const e3=V3(1,1,1);
 function frameLoop(now){requestAnimationFrame(frameLoop);let raw=(now-last)/1000;last=now;if(raw>.25||raw<=0)raw=1/60;step(raw)}
 function step(raw){const dt=Math.min(raw,.05);
  if(raw>.022){if(++slow>90&&dpr>1){dpr=Math.max(1,dpr-.25);slow=0;fit()}}else slow=Math.max(0,slow-1);
- if(!paused){clock+=dt;curT.value=clock;tick(dt);
+ if(!paused){if(fever&&!pulling&&gyro.ok())tilt=gyro.value();clock+=dt;curT.value=clock;tick(dt);
   if(table){table.tilt=lerp(table.tilt,tilt,1-Math.exp(-dt*9));acc+=dt*timeScale;while(acc>=1/120){acc-=1/120;for(const e of table.step(1/120))onHit(e);
     for(const b of[...table.balls]){if(b.split){b.split=0;table.split(b);ff.burst(X(b.x),Y(b.y),12,600,[[1,.7,.8],HOT],{k:1,s:36})}if(b.dead)table.kill(b)}}}
   draw(dt);fx.tick(dt);ff.tick(dt)}
@@ -437,13 +447,13 @@ function draw(dt){follow(dt);duel?.tick(dt);
 resetTiles();fresh();fit();
 const title=plane(tex.title,1024,1824,{ro:22,z:250});covers.push(()=>{const s=Math.max(view.w/1024,view.h/1824)*(1-250/view.D)*1.02;title.base=s;title.scale.setScalar(s);title.position.set(0,view.cy,250)});fit();
 unit.visible=true;curtains.forEach(m=>m.visible=true);Object.values(words).forEach(m=>m.visible=true);signG.visible=true;cam.layers.enableAll();gl.compile(scene,cam);Object.values(tex).forEach(t=>gl.initTexture(t));paint();unit.visible=false;curtains.forEach(m=>m.visible=false);Object.values(words).forEach(m=>m.visible=false);signG.visible=false;
-self.__g={G,step,table:()=>table,launch:p=>leverCb?.(p),buttons,view,fx,lamps,get tap(){return tapCb},get hold(){return holdCb},setLamps(n){G.lamps=n;lamps.forEach((l,i)=>l.k=i<n?1:0)},info:()=>gl.info.render,pause(v){paused=v},draw(){paint()},get sc(){return sc},parts:()=>parts};
+self.__g={gyro,G,step,table:()=>table,launch:p=>leverCb?.(p),buttons,view,fx,lamps,get tap(){return tapCb},get hold(){return holdCb},setLamps(n){G.lamps=n;lamps.forEach((l,i)=>l.k=i<n?1:0)},info:()=>gl.info.render,pause(v){paused=v},draw(){paint()},get sc(){return sc},parts:()=>parts};
 requestAnimationFrame(t=>{last=t;frameLoop(t)});say.remove();
 if(!new URLSearchParams(location.search).has('manual'))0;
 const yb=()=>view.cy-view.h*.36;
 const opts=save?[['繼續 · '+R.STALLS[save.stall].n,yb()+75,520],['從頭開始',yb()-60,400]]:[['開始擺攤',yb(),540]];
 for(const o of[0])covers.push(()=>buttons.forEach((b,i)=>{if(G.phase==='title'){b.y=b.m.position.y=save?yb()+(i?-60:75):yb()}}));
-const c=await choose(opts);buttons.length=0;
+const c=await choose(opts);buttons.length=0;if(gyro.ask())await inClick(gyro.request);
 { // 進場：鏡頭衝進檯子裡，標題和檯面在同一個動作中接起來
  const run=save&&c===0?save:null;if(!run){save=null;store()}fresh(run?{...run}:undefined);S.whoosh();S.lever();music('stall',.6);
  const fy=(.5-theme.focus[1])*1824;for(let i=0;i<70;i++){const a=rand(0,6.283),r=rand(60,260);wait(rand(0,.5)).then(()=>fx.add(Math.cos(a)*r,Math.sin(a)*r,60,Math.cos(a)*rand(700,1900),Math.sin(a)*rand(700,1900),.8,rand(40,130),pick([GOLD,HOT,[1,.5,.25]]),.9))}

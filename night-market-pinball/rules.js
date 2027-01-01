@@ -7,15 +7,18 @@ export const TRIPLE=[10,10,10,15,15,25],PAIR=3;
 export const STALLS=[                                    // 六攤的目標分數
  {n:'香腸攤',goal:750},{n:'汽水攤',goal:2125},{n:'燈籠攤',goal:4000},{n:'珍奶攤',goal:6125},{n:'糖葫蘆攤',goal:8500},{n:'廟口大攤',goal:11250}];
 export const ROUNDS=4,BALLS=3,STAR_BALLS=4,LAMPS=6,STARS=.05;   // 開出三顆星星後，每輪彈珠變 STAR_BALLS 顆，直到收攤
-export const REVIVE_ROUNDS=2;                            // 十八啦贏老闆後多幾輪
+export const REVIVE_BALL=1;                              // 續命後同一攤歸零重打，第一輪多送幾顆
 // ---- 十八啦：兩顆一樣，另外兩顆相加是點數；兩對算大的那對；四顆全同是一色（13，最大）；沒有剛好一對就重擲（0）----
 export function dicePoint(v){const c={};v.forEach(x=>c[x]=(c[x]||0)+1);const k=Object.keys(c).map(Number);
  if(k.length===1)return 13;if(k.length===2)return c[k[0]]===2?2*Math.max(...k):0;
  return k.length===3?k.filter(x=>c[x]===1).reduce((a,b)=>a+b):0}
 export const pointDice=v=>{const p=dicePoint(v),n=x=>v.filter(y=>y===x).length;if(!p)return[];if(p===13)return[0,1,2,3];const two=new Set(v).size===2,m=Math.max(...v);return[0,1,2,3].filter(i=>two?v[i]===m:n(v[i])===1)};
 const die=rnd=>[0,1,2,3].map(()=>1+Math.floor(rnd()*6));
-// 老闆手氣好：七成 8 點、兩成 9 點、一成 7 點；玩家的骰子完全公平，平手算老闆贏，玩家勝率約 30%
-export function duel(rnd=Math.random){const q=rnd(),t=q<.7?8:q<.9?9:7;let b;do b=die(rnd);while(dicePoint(b)!==t);const m=[];do m.push(die(rnd));while(!dicePoint(m.at(-1)));return{b,m}}
+// 玩家最多擲 THROWS 次（沒點的重擲不算），任一次比老闆大就贏，平手算老闆贏；玩家的骰子完全公平
+// 難度只看老闆開幾點 [點數, 比重]：這組合計勝率約 30%。單一點數的三次合計勝率：8 點 67%、9 點 47%、10 點 28%、11 點 13%
+export const THROWS=3,BOSS=[[10,.7],[9,.2],[11,.1]];
+export function duel(rnd=Math.random){let q=rnd(),t=BOSS[0][0];for(const[p,w]of BOSS){if(q<w){t=p;break}q-=w}let b;do b=die(rnd);while(dicePoint(b)!==t);
+ const m=[];for(let n=0;n<THROWS;){const v=die(rnd),p=dicePoint(v);m.push(v);if(p>t)break;if(p)n++}return{b,m}}
 export const POINTS=[10,20,30,50,30,10];                  // 六格的落袋分數，同一輪再進同一格變 2 倍、3 倍
 export const points=()=>POINTS.slice();
 export const PARTS={                                      // max：最多裝幾個；d、s 是第一個的說明，d2、s2 是第二個的

@@ -3,21 +3,25 @@ const S=100;
 export const EXT=1400,GRAV=27;                           // 檯面比一個螢幕多出的高度、重力
 export const B={L:26,R:936,TOP:196,DIV:1352+EXT,LAND:1430+EXT,W:1024,r:40,pin:11,part:78,sx:836,sy:248};
 export const DIV=[180,341,495,648,799],CELL=[101,261,418,572,724,870];
-export const SOCK=[[330,760],[660,1040],[250,1330],[700,1610],[330,1890],[660,2170],[400,2440]];
 export const shotV=p=>1.5+p*19.5;                        // 拉桿 0 到 1 → 出口速度
-// 零件的位置：橡皮筋球塞住分數最低的格子，其他依序裝上插座
-export function place(ts,pts){const o=[],low=pts.map((v,i)=>[v,i]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let s=0,r=0,m=SOCK.length-1;
- for(const t of ts){if(t==='rubber'){if(r<2){const k=low[r++][1];o.push({t,x:CELL[k],y:B.DIV+6,cell:k})}else o.push({t,off:1,x:0,y:-999})}else if(t==='magnet'&&m>=s)o.push({t,x:SOCK[m][0],y:SOCK[m--][1]});else o.push(s<=m?{t,x:SOCK[s][0],y:SOCK[s++][1]}:{t,off:1,x:0,y:-999})}
+export const RAD={cap:54},rad=t=>RAD[t]??B.part;              // 各零件的半徑，沒寫的用 B.part
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+// 零件的位置：橡皮筋球塞住分數最低的格子，其他隨機擺。同一個 seed 位置一樣；零件和牆、零件彼此之間都留得下一顆彈珠
+export function place(ts,pts,seed=Math.random()*1e9|0){const o=[],R=rng(seed),low=pts.map((v,i)=>[v,i]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let c=0;const W=B.r*2+16;
+ for(const t of ts){const r=t==='rubber'?66:rad(t);if(t==='rubber'){if(c<2){const k=low[c++][1];o.push({t,r,x:CELL[k],y:B.DIV+6,cell:k})}else o.push({t,r,off:1,x:0,y:-999});continue}
+  const x0=B.L+W+r,x1=B.R-W-r,y0=t==='magnet'?1500:640,y1=2500;let best=null,bv=-1e9;
+  for(let n=0;n<60;n++){const x=x0+R()*(x1-x0),y=y0+R()*(y1-y0),gap=Math.min(260,...o.filter(p=>p.cell==null&&!p.off).map(p=>Math.hypot(p.x-x,p.y-y)-p.r-r));if(gap>bv){bv=gap;best={t,r,x:Math.round(x),y:Math.round(y)}}if(gap>=170)break}
+  o.push(best)}
  return o}
 export function pinLayout(parts){const o=[];
  for(let j=0;j<16;j++){const y=436+j*140;for(const x of j%2?DIV:[40,...CELL.slice(1,5),920]){
-  if(parts.some(p=>!p.off&&p.cell==null&&Math.hypot(p.x-x,p.y-y)<B.part+B.pin+B.r*2+6))continue;o.push([x,y])}}
+  if(parts.some(p=>!p.off&&p.cell==null&&Math.hypot(p.x-x,p.y-y)<p.r+B.pin+B.r*2+6))continue;o.push([x,y])}}
  return o}
 export function makeTable(P,parts,gold=3){
  const V=(x,y)=>P.Vec2(x/S,y/S),w=new P.World({gravity:P.Vec2(0,GRAV)}),g=w.createBody(),balls=[];let ev=[];
  const pins=pinLayout(parts),capMax=60*parts.filter(p=>p.t==='cap').length;
  pins.forEach((p,i)=>g.createFixture(P.Circle(V(...p),B.pin/S),{restitution:.4,friction:.05}).setUserData({k:'pin',i}));
- parts.forEach((p,i)=>{if(!p.off)g.createFixture(P.Circle(V(p.x,p.y),(p.cell!=null?66:B.part)/S),{restitution:{cap:.95,rubber:.7,magnet:0}[p.t]??.55}).setUserData({k:'part',i,t:p.t})});
+ parts.forEach((p,i)=>{if(!p.off)g.createFixture(P.Circle(V(p.x,p.y),p.r/S),{restitution:{cap:.95,rubber:.7,magnet:0}[p.t]??.55}).setUserData({k:'part',i,t:p.t})});
  const line=(...q)=>{for(let i=0;i+3<q.length;i+=2)g.createFixture(P.Edge(V(q[i],q[i+1]),V(q[i+2],q[i+3])),{restitution:.35,friction:.05}).setUserData({k:'wall'})};
  const F=1600+EXT;line(B.L,F,B.L,B.TOP,820,B.TOP,885,216,922,262,B.R,330,B.R,F);
  for(const x of DIV){g.createFixture(P.Circle(V(x,B.DIV),8/S),{restitution:.25}).setUserData({k:'wall'});line(x-7,B.DIV,x-7,F);line(x+7,B.DIV,x+7,F)}
