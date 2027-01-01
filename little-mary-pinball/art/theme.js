@@ -1,8 +1,8 @@
 // 小瑪莉：老水果盤機台。圖全部由 tools/little-mary 的向量程式輸出，字型是開源字型的子集（授權見 OFL.txt）
 const dir=new URL('.',import.meta.url).href;
 export default{
- id:'little-mary',v:2,title:'小瑪莉彈珠台',key:'lm_',dir,
- images:['title','street','board','field','curtain','reel','sym','parts','sign','plate','button','hud','spin','card','w-triple','w-fever','w-reach','w-clear','w-over','w-streak','w-endless','w-combo','gate','holds','ring','ringon'],
+ id:'little-mary',v:3,title:'小瑪莉彈珠台',key:'lm_',dir,
+ images:['title','street','board','field','curtain','reel','sym','parts','parts2','sign','plate','button','hud','spin','card','w-triple','w-fever','w-reach','w-clear','w-over','w-streak','w-endless','w-combo','gate','holds','ring','ringon'],
  later:['d-scene','d-boss0','d-boss1','d-boss2','d-bowl','d-dice','w-18'],
  display:'display.woff2',body:'body.woff2',small:'small.woff2',env:['#ffffff','#dfe4ea','#8e97a3','#3c4454','#8d97a6','#e8d9b0'],
  music:{stall:dir+'stall.mp3',fever:dir+'fever.mp3'},
@@ -16,9 +16,9 @@ export default{
   ['三顆星星加碼','三個 BAR 加碼'],['三顆星星','三個 BAR'],['星星','BAR '],
   ['入賞！','投幣！'],['紅燈籠！','金代幣！'],['大獎預告','只停 6 倍以上'],['多一次免費開獎','多跑一次燈'],['保留已滿','代幣已滿'],
   ['燈籠兩盞','代幣兩枚'],['送你兩次免費開獎','送你多跑兩次燈'],['點火！','通電！'],['火更旺！','更亮了！'],['瓶蓋 +','加分鈕 +'],
-  ['六攤','六間'],['無盡夜市','無盡挑戰'],['看你能擺到第幾攤','看你能打到第幾間'],['重新開攤','重新開機'],['收攤','收工'],['走到第','打到第'],[' 攤',' 間'],['老闆','機台']],
- rules:{goals:[900,3500,7600,14000,24000,36000],
-  stalls:['柑仔店','冰果室','撞球間','漫畫店','紅茶店','電動間'],
-  rules:{soda:{t:'加分鈕多兩個',s:'這一間檯面多兩個加分鈕'},fire:{t:'第一顆通電',s:'每輪第一顆彈珠一開始就通電'},temple:{t:'代幣投一送一',s:'彈珠穿過投幣孔，一次拿兩枚代幣'}},
-  parts:{lantern:{n:'燈泡座',d:'撞到會通電|落袋時圖案塞 2 份',s:'通電的彈珠，圖案塞 2 份'},cap:{n:'加分鈕',d:'每按一次落袋多 20 分|最多加 60 分',s:'每按一次，落袋多 20 分',d2:'多一個加分鈕可以按|加分上限變 120 分'},mochi:{n:'雙胞櫻桃'},magnet:{n:'大磁鐵'},rubber:{n:'橡膠輪'}},
-  combos:{fire:{n:'通電櫻桃',s:'分出來的彈珠都會通電'},soda:{n:'連按',s:'撞到橡膠輪也加 20 分'},pound:{n:'彈彈櫻桃',s:'撞到橡膠輪也會分身'}}}};
+  ['無盡夜市','無盡挑戰'],['看你能擺到第幾攤','看你能打到第幾間'],['重新開攤','重新開機'],['收攤','收工'],['走到第','打到第'],[' 攤',' 間'],['老闆','機台']],
+ rules:{goals:[1000,3000,4200,5600,9000,13000,16500,21000,25000],
+  stalls:['柑仔店','冰果室','撞球間','漫畫店','紅茶店','電動間','遊藝場','頂樓樂園','魔王機台'],
+  rules:{fire:{t:'第一顆通電',s:'每輪第一顆彈珠一開始就通電'},temple:{t:'代幣投一送一',s:'彈珠穿過投幣孔，一次拿兩枚代幣'}},
+  parts:{lantern:{n:'燈泡座',d:'撞到會通電|落袋時圖案塞 2 份',s:'通電的彈珠，圖案塞 2 份',d2:'撞到電力更強|落袋時圖案塞 3 份',s2:'通電的彈珠，圖案塞 3 份'},cap:{n:'加分鈕',d:'每按一次落袋多 20 分|最多加 60 分',s:'每按一次，落袋多 20 分',d2:'每按一次落袋多 40 分|最多加 120 分',s2:'每按一次，落袋多 40 分'},mochi:{n:'雙胞櫻桃'},magnet:{n:'大磁鐵'},rubber:{n:'橡膠輪'},star:{n:'BAR 章',d:'撞到後落袋時|多塞一個 BAR',s:'撞到的彈珠，多塞一個 BAR',d2:'撞到後落袋時|多塞兩個 BAR',s2:'撞到的彈珠，多塞兩個 BAR'}},
+  combos:{fire:{n:'通電櫻桃',s:'分出來的彈珠都會通電'},soda:{n:'連按',s:'撞到橡膠輪也加 20 分'},pound:{n:'彈彈櫻桃',s:'撞到橡膠輪也會分身'},volt:{s:'撞到彈簧也會通電'}}}};

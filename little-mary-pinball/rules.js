@@ -4,20 +4,22 @@ export const STRIP=[0,1,2,0,3,1,0,4,2,5];               // 底下六格的圖案
 const BASE=[0,0,0,1,1,2,2,3,3,4,4,5];                      // 每個轉輪原本的十二格
 export const FACES=BASE.length;
 export const TRIPLE=[10,10,10,15,15,25],PAIR=3;
-export const STALLS=[                                    // 六攤的目標分數和各攤的規則
- {n:'香腸攤',goal:900},{n:'汽水攤',goal:3500,r:'soda'},{n:'燈籠攤',goal:8000,r:'fire'},{n:'珍奶攤',goal:15000,r:'shift'},{n:'糖葫蘆攤',goal:24000,r:'sweet'},{n:'廟口大攤',goal:36000,r:'temple'}];
+export const STALLS=[                                    // 九間的目標分數和各間的規則，名稱和分數由 art/theme.js 換掉
+ {n:'香腸攤',goal:900},{n:'汽水攤',goal:3500,r:'ball'},{n:'燈籠攤',goal:8000,r:'fire'},{n:'珍奶攤',goal:15000,r:'shift'},{n:'糖葫蘆攤',goal:24000,r:'sweet'},{n:'廟口大攤',goal:36000,r:'temple'},
+ {n:'遊藝場',goal:48000,r:'flip'},{n:'頂樓樂園',goal:62000,r:'coin'},{n:'魔王機台',goal:80000,r:'boss'}];
+export const LAST=STALLS.length;
 export const RULES={                                      // t：招牌大字，s：說明
- soda:{t:'瓶蓋多兩個',s:'這一攤檯面多兩個汽水瓶蓋'},fire:{t:'第一顆點火',s:'每輪第一顆彈珠一開始就著火'},shift:{t:'分數會移動',s:'每落一顆，格子的分數往右移一格'},
- sweet:{t:'同格 3 倍起',s:'再進同一格，變 3 倍、5 倍、7 倍'},temple:{t:'燈籠存兩盞',s:'彈珠穿過中間的門，一次存兩盞燈籠'}};
-// 第 i 攤（從 0 開始）；六攤之後是無盡夜市，目標每攤多四成，規則輪流出現
+ ball:{t:'多一顆彈珠',s:'這一間每輪多一顆彈珠'},fire:{t:'第一顆點火',s:'每輪第一顆彈珠一開始就著火'},shift:{t:'分數會移動',s:'每落一顆，格子的分數往右移一格'},
+ sweet:{t:'同格 3 倍起',s:'再進同一格，變 3 倍、5 倍、7 倍'},temple:{t:'燈籠存兩盞',s:'彈珠穿過中間的門，一次存兩盞燈籠'},
+ flip:{t:'高分在兩邊',s:'兩邊分數高，中間分數低'},coin:{t:'每輪送代幣',s:'每一輪開始，先送一枚代幣'},boss:{t:'每輪封一格',s:'封住的格子沒有分數，圖案照樣塞'}};
+// 第 i 攤（從 0 開始）；九間之後是無盡挑戰，目標每間多四成，規則輪流出現
 export const GROW=1.4;
-export const stall=i=>i<6?STALLS[i]:{n:`第 ${i+1} 攤`,goal:Math.round(STALLS[5].goal*GROW**(i-5)/100)*100,r:['sweet','fire','soda','temple','shift'][(i-6)%5]};
-export const extra=i=>stall(i).r==='soda'?['cap','cap']:[];            // 這一攤多放的零件
+export const stall=i=>i<LAST?STALLS[i]:{n:`第 ${i+1} 攤`,goal:Math.round(STALLS[LAST-1].goal*GROW**(i-LAST+1)/100)*100,r:['sweet','flip','ball','coin','shift','temple','fire','boss'][(i-LAST)%8]};
 export const cellMul=(i,n)=>stall(i).r==='sweet'?2*n-1:n;             // 同一輪第 n 次進同一格的倍數
 // 組合技：兩種零件都裝了就生效，效果寫在 physics.js
 export const COMBOS={
  fire:{need:['lantern','mochi'],n:'火種麻糬',s:'分出來的彈珠都會點火'},soda:{need:['cap','rubber'],n:'彈彈汽水',s:'撞到橡皮筋也加 20 分'},
- pound:{need:['mochi','rubber'],n:'搗麻糬',s:'撞到橡皮筋也會分身'},twin:{need:['magnet','mochi'],n:'雙胞磁鐵',s:'吸住一顆，甩出兩顆'}};
+ pound:{need:['mochi','rubber'],n:'搗麻糬',s:'撞到橡皮筋也會分身'},volt:{need:['lantern','spring'],n:'彈簧發電',s:'撞到彈簧也會點火'},rich:{need:['pig','star'],n:'金豬報到',s:'存錢筒的代幣，一半是金的'},twin:{need:['magnet','mochi'],n:'雙胞磁鐵',s:'吸住一顆，甩出兩顆'}};
 export const combos=ps=>Object.keys(COMBOS).filter(k=>COMBOS[k].need.every(t=>ps.includes(t)));
 export const ROUNDS=4,BALLS=3,STAR_BALLS=4,LAMPS=6,STARS=.05;   // 開出三顆星星後，每輪彈珠變 STAR_BALLS 顆，直到收攤
 export const REVIVE_BALL=1;                              // 續命後同一攤歸零重打，第一輪多送幾顆
@@ -39,15 +41,29 @@ export function duel(rnd=Math.random){const t=CHANCE.map(w=>need(w,rnd()));let b
 // 中央入賞口：最多存 HOLDS 次免費開獎；RED 的機率是紅燈籠，多 RED_UP 的機率直接三連線
 export const STREAK=3,STREAK_UP=.12,HOLDS=4,RED=.2,RED_UP=.5;
 export const POINTS=[10,20,30,50,30,10];                  // 六格的落袋分數，同一輪再進同一格變 2 倍、3 倍
-export const points=()=>POINTS.slice();
-export const PARTS={                                      // max：最多裝幾個；d、s 是第一個的說明，d2、s2 是第二個的
- lantern:{i:0,max:2,n:'燈籠座',d:'撞到會點火|落袋時圖案塞 2 份',s:'點火的彈珠，圖案塞 2 份',d2:'兩座都撞到|落袋時圖案塞 3 份',s2:'兩座都撞到，圖案塞 3 份'},
- cap:{i:1,max:2,n:'汽水瓶蓋',d:'每撞一次落袋多 20 分|最多加 60 分',s:'每撞一次，落袋多 20 分',d2:'多一個瓶蓋可以撞|加分上限變 120 分',s2:'落袋加分上限變 120'},
- mochi:{i:2,max:2,n:'分身麻糬',d:'撞到變成兩顆|都能得分、塞圖案',s:'撞到就變成兩顆',d2:'分身之後再分身|一顆最多變四顆',s2:'分身再分身，最多四顆'},
+const FLIP=[50,30,10,10,20,30];                            // flip 規則的落袋分數
+export const points=(i=0,seal=-1)=>(stall(i).r==='flip'?FLIP:POINTS).map((v,k)=>k===seal?0:v);   // seal：魔王這一輪封住的格子
+export const PARTS={                                      // max：最高幾級；d、s 是一級的說明，d2、s2 是二級的
+ lantern:{i:0,max:2,n:'燈籠座',d:'撞到會點火|落袋時圖案塞 2 份',s:'點火的彈珠，圖案塞 2 份',d2:'撞到燒得更旺|落袋時圖案塞 3 份',s2:'點火的彈珠，圖案塞 3 份'},
+ cap:{i:1,max:2,n:'汽水瓶蓋',d:'每撞一次落袋多 20 分|最多加 60 分',s:'每撞一次，落袋多 20 分',d2:'每撞一次落袋多 40 分|最多加 120 分',s2:'每撞一次，落袋多 40 分'},
+ mochi:{i:2,max:2,n:'分身麻糬',d:'撞到變成兩顆|都能得分、塞圖案',s:'撞到就變成兩顆',d2:'撞到變成三顆|都能得分、塞圖案',s2:'撞到就變成三顆'},
  magnet:{i:3,max:1,n:'磁鐵釘',d:'每輪吸住一顆彈珠|直接甩進最高分格',s:'每輪吸一顆，甩進最高分格'},
- rubber:{i:4,max:2,n:'橡皮筋球',d:'塞住一個最低分格|彈開再落一次',s:'塞住最低分格，彈開再落',d2:'再塞住一個低分格|左右兩邊都擋掉',s2:'兩個最低分格都塞住'}};
+ rubber:{i:4,max:2,n:'橡皮筋球',d:'塞住一個最低分格|彈開再落一次',s:'塞住最低分格，彈開再落',d2:'塞住一個最低分格|彈開後飛進最高分格',s2:'彈開後飛進最高分格'},
+ spring:{i:5,max:2,n:'彈簧',d:'把彈珠彈回上面|落袋多 40 分',s:'彈回上面，落袋多 40 分',d2:'同一顆可以彈兩次|每次多 40 分',s2:'同一顆可以彈兩次，每次多 40 分'},
+ star:{i:6,max:2,n:'百搭章',d:'撞到後落袋時|多塞一顆星星',s:'撞到的彈珠，多塞一顆星星',d2:'撞到後落袋時|多塞兩顆星星',s2:'撞到的彈珠，多塞兩顆星星'},
+ pig:{i:7,max:2,n:'存錢筒',d:'每輪第一次撞到|得一枚代幣',s:'每輪第一次撞到，得一枚代幣',d2:'每輪最多|得兩枚代幣',s2:'每輪最多得兩枚代幣'}};
+// 干擾物：第 7 間起由關卡放在檯面上，撞 FOE_HP 次就打掉，這一間不再出現，還送一枚代幣
+export const FOES={bomb:{i:8,n:'炸彈',d:'撞到扣落袋分 30'},hole:{i:9,n:'黑洞',d:'吸住彈珠，送進最低分格'}},FOE_HP=3,FOE_FROM=6;
+export const foes=i=>i<FOE_FROM?[]:[['bomb'],['hole'],['bomb','hole']][(i-FOE_FROM)%3];
 export const have=(ps,t)=>ps.filter(p=>p===t).length;
-export const trim=ps=>ps.filter((t,i)=>PARTS[t]&&have(ps.slice(0,i),t)<PARTS[t].max);   // 舊存檔超過上限的拿掉
+// 零件清單裡同一種出現幾次就是幾級；檯面上每種只放一個，最多 SLOTS 種
+export const SLOTS=4,kinds=ps=>[...new Set(ps)];
+export const trim=ps=>{const k=kinds(ps.filter(t=>PARTS[t])).slice(0,SLOTS);return k.flatMap(t=>Array(Math.min(PARTS[t].max,have(ps,t))).fill(t))};   // 舊存檔：重複的變成升級，超過四種的拿掉
+// 過關後的三個選項。還沒滿四種：新零件和升級；滿了：升級、換掉一種、拿一枚金代幣
+export function offer(ps,rnd=Math.random){const mix=a=>a.map(t=>[rnd(),t]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),own=kinds(ps),add=mix(Object.keys(PARTS).filter(t=>!own.includes(t))),up=mix(own.filter(t=>have(ps,t)<PARTS[t].max)).slice(0,1).map(t=>({k:'up',t}));
+ return own.length<SLOTS?[...add.slice(0,3-up.length).map(t=>({k:'new',t})),...up]:[...up,{k:'swap',t:add[0]},{k:'coin'}]}
+// 選了之後的零件清單；換零件時等級照舊
+export const take=(ps,o,out)=>o.k==='coin'?ps.slice():o.k==='swap'?[...ps.filter(t=>t!==out),...Array(Math.min(PARTS[o.t].max,have(ps,out))).fill(o.t)]:[...ps,o.t];
 // 塞圖案：同一種第一顆換 1 格、第二顆換 2 格、之後各換 1 格，三個轉輪一起換
 export function faces(loads){const f=BASE.slice(),cnt={};
  for(const s of loads){cnt[s]=(cnt[s]||0)+1;for(let k=0;k<[0,1,2,1][Math.min(3,cnt[s])];k++){

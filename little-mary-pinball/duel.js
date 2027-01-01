@@ -1,5 +1,5 @@
 // 十八啦：跟香腸攤老闆比點數，贏了就續命。畫面、操作和演出都在這裡，點數規則在 rules.js
-import*as T from'./lib/vendor.js';import*as R from'./rules.js?v=10';import{toss,FPS}from'./dice.js?v=1';
+import*as T from'./lib/vendor.js';import*as R from'./rules.js?v=11';import{toss,FPS}from'./dice.js?v=1';
 import{tween,wait,ease,lerp}from'./fx.js';import{S}from'./audio.js?v=3';
 const U=118,CY=1290,BW=700,FY=78,DEPTH=250,TILT=-.30;                 // 一顆骰子的大小、碗的位置（場景圖像素）、碗底往下偏多少
 // 圓角骰子：六面各切 9×9，再把角磨圓；貼圖是 3×2 的六面圖

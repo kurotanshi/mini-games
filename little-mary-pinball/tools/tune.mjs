@@ -1,20 +1,40 @@
 // 用實際物理的落點樣本，模擬整局的過關率
-import*as R from'../rules.js';import{bins}from'./sim.mjs';
-import theme from'../art/theme.js';R.reskin(theme.rules);
-const RING=1;const N=+process.argv[2]||16,RUN=4000,goals=process.argv[3]?process.argv[3].split(',').map(Number):R.STALLS.map(s=>s.goal);
-import{flight}from'./sim.mjs';import{place}from'../physics.js';
-const ST=12,TYPES=['mochi','magnet','rubber','cap','lantern'],gs=i=>i<6?goals[i]:Math.round(goals[5]*R.GROW**(i-5)),G=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(6.283*Math.random());
-// 每一攤準備幾組不同的零件組合（隨機選），每顆重新擺位置
-const VAR=5,build=n=>{const ps=['lantern','cap'];while(ps.length<n+2){const k=TYPES.filter(x=>R.have(ps,x)<R.PARTS[x].max);if(!k.length)break;ps.push(k[Math.random()*k.length|0])}return ps};
-const t0=Date.now(),TB=Array.from({length:ST},(_,i)=>{const o=Array.from({length:12},()=>[]);for(let v=0;v<VAR;v++){const own=build(i),ts=[...own,...R.extra(i)];for(let q=0;q<12;q++)for(let n=0;n<N/VAR;n++)o[q].push(flight(place(ts,R.POINTS),Math.min(1,Math.max(0,q/11+G()*.025)),{own}))}return o});
-const PV=R.points(),W=PV.map(v=>1+v/60);
-for(const skill of[0,1]){const q=TB.map(()=>({s:[],tri:0,pair:0,n:0,rch:0}));let win=0;const z9={g:0,b:0,st:0,r:0};const reach=Array(ST+1).fill(0);
- const E=TB.map(tb=>tb.map(b=>{const c=Array(6).fill(0);b.forEach(f=>f.land.forEach(l=>c[l.k]+=1/b.length));return c}));
- for(let g=0;g<RUN;g++){let o=Math.random()*10|0,lamps=0,st=0,nb=3,rev=1,bonus=0,holds=RING?[0]:[],streak=0;for(;st<ST;st++){reach[st]++;const goal=gs(st),rule=R.stall(st).r;let tot=0,used=0,R4=4;for(let r=0;r<=R4&&tot<goal;r++){if(r===R4){if(!rev)break;rev=0;const d=R.duel();if(R.dicePoint(d.m.at(-1))<d.t[d.m.filter(v=>R.dicePoint(v)).length-1])break;tot=0;used=0;r=0;bonus=R.REVIVE_BALL}used++;let base=0;const loads=[],cn=Array(6).fill(0);
-   for(let b=0;b<nb+bonus;b++){const vis=k=>R.STRIP[(o+k)%10];let bin=Math.random()*12|0;if(skill){let bs=-1;for(const w of loads.length?[loads[0]]:[0,1,2,3,4])E[st].forEach((c,i)=>{let v=0;c.forEach((p,k)=>{if(vis(k)===w)v+=p*W[k]});if(v>bs){bs=v;bin=i}})}
-    const f=TB[st][bin][Math.random()*TB[st][bin].length|0],pv=rule==='shift'?PV.map((_,k)=>PV[((k-b)%6+6)%6]):PV,more=rule==='fire'&&b===0?1:0;for(let z=0;z<(f.fx.gate||0)*(rule==='temple'?2:1);z++){if(holds.length>=R.HOLDS)base+=50;else holds.push(Math.random()<R.RED?1:0);z9.g++}z9.b++;for(const l of f.land){base+=pv[l.k]*R.cellMul(st,++cn[l.k])+l.plus;loads.push(vis(l.k));for(let z=0;z<l.lit+more;z++)loads.push(vis(l.k))}o++}
-   const z=q[st];z.n++;let star=false,main=1;const F=R.faces(loads);do{const red=main?0:holds.shift(),s=R.spin(F,Math.random,(streak>0?R.STREAK_UP:0)+(red?R.RED_UP:0)),j=R.judge(s);if(main&&streak>0)z9.st++;z9.r+=main;
-    if(j.kind===3){z.tri++;streak=R.STREAK}else if(main&&streak>0)streak--;if(j.kind===2)z.pair++;if(main||j.kind>1)tot+=base*j.mul;lamps=Math.min(6,lamps+(j.kind===3?3:j.kind===2?1:0));if(s.every(x=>x===R.STAR)){nb=R.STAR_BALLS;star=true}main=0}while(!RING&&holds.length&&tot<goal);if(RING)while(holds.length&&tot<goal){const gold=holds.shift();let k;do{k=R.RING[R.ringStop(gold)]}while(k===7);z9.k=(z9.k||0)+1;if(k===6)lamps=Math.min(6,lamps+1);else tot+=base*R.RMUL[k]*(loads.includes(k)?R.BET:1)}bonus=0;const j={fever:star};
-   if(j.fever||lamps>=6){tot+=(j.fever?2:1)*1000*(.85+.3*Math.random());lamps=0}}
-  q[st].s.push(tot);if(tot<goal)break;lamps=Math.min(5,lamps+Math.max(0,4-used))}if(st>=6)win++}
- console.log('gate/ball',(z9.g/z9.b).toFixed(2),'in streak',(z9.st/z9.r).toFixed(2));console.log(skill?'AIM':'RANDOM','win',(win/RUN).toFixed(2),'reach',reach.map(x=>(x/RUN*100).toFixed(0)).join(' '));q.forEach((z,i)=>{if(!z.s.length)return;z.s.sort((a,b)=>a-b);console.log('  stall',i+1,'goal',gs(i),'triple',(z.tri/z.n).toFixed(2),'pair',(z.pair/z.n).toFixed(2),'reach',(z.rch/z.n).toFixed(2),'rounds',(z.n/z.s.length).toFixed(1),'p25/50/75',[.25,.5,.75].map(p=>Math.round(z.s[z.s.length*p|0])).join('/'))})}
+// node tune.mjs fly 份數 檔名　　先算落點（慢，可以同時開好幾個寫到不同檔）
+// node tune.mjs fit 檔名,檔名　　照 WANT 的過關比例反推九間的目標分數
+// node tune.mjs play 檔名,檔名 [九間的目標分數]　　用算好的落點模擬整局（快，調分數時只跑這個）
+import*as R from'../rules.js';import{flight}from'./sim.mjs';import{place}from'../physics.js';import theme from'../art/theme.js';import fs from'fs';
+R.reskin(theme.rules);const ST=14,G=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(6.283*Math.random()),any=a=>a[Math.random()*a.length|0],[,,mode,A,B]=process.argv;
+// 選零件的習慣：隨便選。換零件時隨便挑一種換掉
+const next=ps=>{const o=any(R.offer(ps));return{ps:R.take(ps,o,any(R.kinds(ps))),coin:o.k==='coin'}};
+if(mode==='fly'){const out=[];
+ for(let v=0;v<+A;v++){const way=[];let ps=[],coin=false;for(let i=0;i<ST;i++){const fo=R.foes(i),fly=list=>Array.from({length:12},(_,q)=>Array.from({length:10},()=>{const f=flight(place(list,R.points(i)),Math.min(1,Math.max(0,q/11+G()*.025)),{own:ps});return{l:f.land,g:f.fx.gate||0,c:f.fx.coin||0,h:f.hit,t:+f.t.toFixed(1)}})),bin=fly([...ps,...fo]),clean=fo.length?fly(ps):bin;   // clean：干擾物都打掉之後
+   way.push({n:R.kinds(ps).length,lv:ps.length,pig:R.have(ps,'pig'),rich:R.combos(ps).includes('rich'),coin,bin,clean});({ps,coin}=next(ps))}out.push(way)}
+ fs.writeFileSync(B,JSON.stringify(out))}
+else{const W=A.split(',').flatMap(f=>JSON.parse(fs.readFileSync(f))),goals=B?B.split(',').map(Number):R.STALLS.map(s=>s.goal),goal=i=>i<R.LAST?goals[i]:goals[R.LAST-1]*R.GROW**(i-R.LAST+1),RUN=6000,WANT=[.995,.985,.96,.9,.83,.75,.66,.52,.35];
+ console.log('零件種類',W[0].map((_,i)=>(W.reduce((s,w)=>s+w[i].n,0)/W.length).toFixed(1)).join(' '),'總等級',W[0].map((_,i)=>(W.reduce((s,w)=>s+w[i].lv,0)/W.length).toFixed(1)).join(' '));
+ // 每一間、每個力道落到各格的平均顆數（高手用來瞄準）
+ const E=Array.from({length:ST},(_,i)=>Array.from({length:12},(_,q)=>{const c=Array(8).fill(0);let n=0;for(const w of W)for(const f of w[i].bin[q]){n++;for(const l of f.l)c[l.top?5+l.top:l.k]++}return c.map(x=>x/n)}));
+ const T=W.flatMap(w=>w.flatMap(s=>s.bin.flat().map(f=>f.t))).sort((a,b)=>a-b);console.log('一顆彈珠的秒數：一半、九成、最久',T[T.length*.5|0],T[T.length*.9|0],T.at(-1));
+ const sim=(skill,RUN,end=ST)=>{let down=0,seen=0,pass=0;const reach=Array(ST+1).fill(0),S=Array.from({length:ST},()=>[]);let win=0;
+  for(let g=0;g<RUN;g++){const w=any(W);let o=Math.random()*10|0,lamps=0,st=0,nb=3,rev=1,bonus=0,holds=[0],streak=0;
+   for(;st<end;st++){reach[st]++;if(w[st].coin)holds.push(1);const rule=R.stall(st).r;let tot=0,left=4,seal=-1;const hp=Object.fromEntries(R.foes(st).map(k=>[k,R.FOE_HP]));
+    for(;;){if(tot>=goal(st))break;if(!left){if(!rev)break;rev=0;const d=R.duel();if(R.dicePoint(d.m.at(-1))<d.t[d.m.filter(v=>R.dicePoint(v)).length-1])break;tot=0;left=4;bonus=R.REVIVE_BALL}
+     left--;if(rule==='boss'){let k;do k=Math.random()*6|0;while(k===seal);seal=k}if(rule==='coin'&&holds.length<R.HOLDS)holds.push(0);
+     let pig=0;const pv=R.points(st,seal),cn=Array(6).fill(0),loads=[];let base=0,n=nb+bonus+(rule==='ball'?1:0);bonus=0;
+     for(let b=0;b<n;b++){const vis=k=>R.STRIP[(o+k)%10],top=pv.indexOf(Math.max(...pv));let q=Math.random()*12|0;
+      if(skill){let bs=-1;for(const s of loads.length?[loads[0]]:[0,1,2,3,4])E[st].forEach((c,i)=>{let v=0;c.forEach((p,k)=>{if(k===6)k=top;if(k===7)k=pv.indexOf(Math.min(...pv));if(vis(k)===s)v+=p*(1+pv[k]/60)});if(v>bs){bs=v;q=i}})}
+      const alive=Object.values(hp).filter(x=>x>0).length/(R.foes(st).length||1),f=any(w[st][Math.random()<alive?'bin':'clean'][q]);
+      for(const k in f.h||{})if(hp[k]>0){hp[k]-=f.h[k];if(hp[k]<=0&&holds.length<R.HOLDS)holds.push(0)}
+      for(let z=0;z<f.c&&pig<w[st].pig;z++){pig++;if(holds.length<R.HOLDS)holds.push(Math.random()<(w[st].rich?.5:0)?1:0)}for(let z=0;z<f.g*(rule==='temple'?2:1);z++){if(holds.length>=R.HOLDS){if(rule!=='temple'||z%2===0)base+=50}else holds.push(Math.random()<R.RED?1:0)}
+      for(const l of f.l){const k=l.top===1?top:l.top?pv.indexOf(Math.min(...pv)):l.k;base+=Math.max(0,pv[k]*R.cellMul(st,++cn[k])+l.plus);for(let z=0;z<l.bar;z++)loads.push(R.STAR);for(let z=0;z<=l.lit+(rule==='fire'&&b===0?1:0);z++)loads.push(vis(k))}
+      o++;if(rule==='shift')pv.unshift(pv.pop())}
+     const s=R.spin(R.faces(loads),Math.random,streak>0?R.STREAK_UP:0),j=R.judge(s);if(j.kind===3)streak=R.STREAK;else if(streak>0)streak--;
+     tot+=base*j.mul;lamps=Math.min(6,lamps+(j.kind===3?3:j.kind===2?1:0));const star=!!j.fever;
+     while(holds.length&&tot<goal(st)){const gold=holds.shift();let k;do k=R.RING[R.ringStop(gold)];while(k===7);if(k===6)lamps=Math.min(6,lamps+1);else tot+=base*R.RMUL[k]*(loads.includes(k)?R.BET:1)}
+     if(star||lamps>=6){tot+=(star?2:1)*1000*(.85+.3*Math.random());lamps=0}if(star)nb=R.STAR_BALLS}
+    S[st].push([tot,4-left]);for(const k in hp){seen++;if(hp[k]<=0)down++}if(tot<goal(st))break;lamps=Math.min(5,lamps+left)}
+   if(st===end)pass++;
+   if(st>=R.LAST)win++}
+  return{pass:pass/RUN,reach,win,S,down,seen}};
+ if(mode==='fit'){for(let i=0;i<R.LAST;i++){let a=500,b=200000;for(let n=0;n<11;n++){goals[i]=Math.sqrt(a*b);(sim(0,1500,i+1).pass+sim(1,1500,i+1).pass)/2>WANT[i]?a=goals[i]:b=goals[i]}goals[i]=Math.round(goals[i]/100)*100}console.log('目標分數',goals.join(','))}
+ for(const skill of[0,1]){const{reach,win,S,down,seen}=sim(skill,RUN);console.log(skill?'會瞄準':'隨便射','全破',(win/RUN).toFixed(2),'走到',reach.map(x=>Math.round(x/RUN*100)).join(' '),'每間用幾輪',S.map(a=>a.length?(a.reduce((s,x)=>s+x[1],0)/a.length).toFixed(1):'-').join(' '),'打掉干擾物',(down/seen).toFixed(2))}}
