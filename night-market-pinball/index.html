@@ -13,16 +13,16 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap">
 <style>
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:none}
-body{color-scheme:dark;background:#0b2a30;color:#ffeccb;font:700 17px/1.5 "Noto Serif TC","Songti TC",serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+body{color-scheme:dark;background:#0b2a30;color:#ffeccb;font:700 17px/1.5 var(--font-small,"Noto Serif TC"),"Songti TC",serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #say{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;background:#0b2a30;--p:0}
 #say i{display:block;width:200px;height:8px;border-radius:4px;background:linear-gradient(90deg,#ffc94d calc(var(--p)*100%),#07191d 0)}
 #menu{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;background:#0a0608c4}#menu[hidden]{display:none}#menu p{margin:0 0 6px;text-align:center}
-#menu button{width:240px;height:58px;border:0;background:url(themes/night-market/button.webp) center/100% 100%;color:inherit;font:900 21px "Noto Serif TC",serif;cursor:pointer}
+#menu button{width:240px;height:58px;border:0;background:var(--btn) center/100% 100%;color:var(--btn-ink,inherit);font:900 21px var(--font,"Noto Serif TC"),serif;cursor:pointer}
 #menu button:focus-visible{outline:3px solid #ffc94d}
 </style></head><body>
 <canvas id="c" aria-label="彈珠檯"></canvas>
 <div id="say">夜市準備開張<i></i></div>
-<div id="menu" hidden><p>星星是百搭，可以當任何圖案<br>開出三顆星星，往後每輪四顆彈珠<br>同一輪再進同一格，分數加倍</p><button id="go">繼續</button><button id="snd">聲音：開</button><button id="gy" hidden>體感：關</button><button id="re">回到標題重來</button></div>
-<script type="module" src="main.js?v=6"></script>
+<div id="menu" hidden><p>星星是百搭，可以當任何圖案<br>開出三顆星星，往後每輪四顆彈珠<br>彈珠穿過中間的門，多存一次免費開獎<br>同一輪再進同一格，分數加倍</p><p id="rule"></p><button id="go">繼續</button><button id="snd">聲音：開</button><button id="gy" hidden>體感：關</button><button id="re">回到標題重來</button></div>
+<script type="module" src="main.js?v=14"></script>
 </body></html>

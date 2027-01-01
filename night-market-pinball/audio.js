@@ -1,9 +1,9 @@
 // 音效即時合成；配樂是兩段原創循環
 let ac,master,mus,sfx,noise;const buf={},LOOP={stall:66.20689,fever:25.6},BPM=150;let cur=null,want=null;
-export const snd={on:true};
+export const snd={on:true};let src={};export const tracks=o=>{src=o||{}};       // 主題可以換配樂；長度和拍速要跟原本一樣
 // 下載和解碼分開：不管是先下載完還是先點畫面，兩個都齊了就解碼；失敗會重試
 const decode=n=>{const d=buf[n];if(!ac||!(d instanceof ArrayBuffer))return;buf[n]=null;ac.decodeAudioData(d,b=>{buf[n]=b;if(want===n)music(n)},()=>{})};
-export const preload=()=>Promise.all(Object.keys(LOOP).map(async n=>{for(let k=0;k<4;k++)try{const q=await fetch(`snd/${n}.mp3?v=2`);if(!q.ok)throw 0;buf[n]=await q.arrayBuffer();decode(n);return}catch{await new Promise(z=>setTimeout(z,1500*(k+1)))}}));
+export const preload=()=>Promise.all(Object.keys(LOOP).map(async n=>{for(let k=0;k<4;k++)try{const q=await fetch(src[n]||`snd/${n}.mp3?v=2`);if(!q.ok)throw 0;buf[n]=await q.arrayBuffer();decode(n);return}catch{await new Promise(z=>setTimeout(z,1500*(k+1)))}}));
 export function unlock(){
  try{if(navigator.audioSession)navigator.audioSession.type=snd.on?'playback':'ambient'}catch{}
  if(ac){if(ac.state!=='running')ac.resume();return}
@@ -36,6 +36,8 @@ export const S={
  whoosh(up=1){hiss(.42,.32,up?300:2200,up?2400:300,{a:.12})},
  lever(){osc(90,.2,.5,{to:50,type:'triangle'});hiss(.12,.3,1800,600)},
  tickr(){osc(1500,.02,.05,{type:'square'})},
+ run(i){osc([988,1175,1319,1568][i%4],.05,.07,{type:'square'});osc(180,.03,.10,{type:'triangle'})},
+ coin(){osc(1319,.08,.14,{type:'square'});osc(1760,.35,.14,{type:'square',at:.08})},
  stop(i){osc(95+i*12,.2,.7,{to:45,type:'triangle'});hiss(.06,.4,2600,900);osc(660*(1+i*.25),.25,.14)},
  beat(){osc(62,.22,.8,{to:40});osc(56,.2,.55,{to:38,at:.17})},
  riser(d){osc(180,d,.10,{to:900,type:'sawtooth',a:d*.7});hiss(d,.16,400,5000,{a:d*.8})},
