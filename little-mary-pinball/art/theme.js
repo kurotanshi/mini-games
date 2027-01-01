@@ -1,7 +1,7 @@
 // 小瑪莉：老水果盤機台。圖全部由 tools/little-mary 的向量程式輸出，字型是開源字型的子集（授權見 OFL.txt）
 const dir=new URL('.',import.meta.url).href;
 export default{
- id:'little-mary',v:1,title:'小瑪莉彈珠台',key:'lm_',dir,
+ id:'little-mary',v:2,title:'小瑪莉彈珠台',key:'lm_',dir,
  images:['title','street','board','field','curtain','reel','sym','parts','sign','plate','button','hud','spin','card','w-triple','w-fever','w-reach','w-clear','w-over','w-streak','w-endless','w-combo','gate','holds','ring','ringon'],
  later:['d-scene','d-boss0','d-boss1','d-boss2','d-bowl','d-dice','w-18'],
  display:'display.woff2',body:'body.woff2',small:'small.woff2',env:['#ffffff','#dfe4ea','#8e97a3','#3c4454','#8d97a6','#e8d9b0'],

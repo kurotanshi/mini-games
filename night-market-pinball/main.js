@@ -1,7 +1,7 @@
 import*as T from'./lib/vendor.js';import{planck}from'./lib/vendor.js';
 import{makeTable,place,shotV,GATE,B,CELL,EXT,GRAV}from'./physics.js?v=6';import*as R from'./rules.js?v=10';
 import{tween,wait,tick,ease,lerp,particles}from'./fx.js';import{S,snd,preload,tracks,unlock,toggle,music,duck,beatAt}from'./audio.js?v=3';import{gyro}from'./gyro.js?v=1';import{makeDuel}from'./duel.js?v=8';
-import{THEMES,themeId,useTheme}from'./themes/list.js?v=3';
+import{THEMES,themeId,useTheme}from'./themes/list.js?v=4';
 const theme=(await import(`./themes/${themeId}/theme.js?v=${THEMES.find(t=>t.id===themeId).v}`)).default;R.reskin(theme.rules);tracks(theme.music);
 // 主題可以換字和換色：say 是 [原文, 換成] 的清單，tint 是程式裡寫死的顏色對照
 const tx=s=>{s=String(s);for(const[a,b]of theme.say||[])s=s.split(a).join(b);return s},TC=h=>theme.tint?.[h]??h;
